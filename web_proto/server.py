@@ -38,12 +38,63 @@ EXECUTOR = ThreadPoolExecutor(max_workers=1)
 logging.basicConfig(level=logging.INFO)
 MAX_FRAME_BYTES = 5 * 1024 * 1024
 MAX_FRAME_PIXELS = 1920 * 1080
+# Bounds for POST /api/dynamics: the solver runs a per-frame optimization, so
+# an unbounded `steps` list is a CPU/memory DoS vector.
+MAX_DYNAMICS_BYTES = 10 * 1024 * 1024
+MAX_DYNAMICS_STEPS = 3000
+DYNAMICS_TIMEOUT_S = 120
+
+
+def _jpeg_dimensions(data):
+    """Return (width, height) from a JPEG SOF marker, or None if not found.
+
+    Lets decode_frame reject oversized images from the header alone, before
+    cv2.imdecode allocates the full bitmap (decompression-bomb guard).
+    """
+    if len(data) < 4 or data[0] != 0xFF or data[1] != 0xD8:
+        return None
+    # SOF markers (excludes DHT C4, JPG C8, DAC CC).
+    sof_markers = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                   0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+    i = 2
+    while i + 1 < len(data):
+        if data[i] != 0xFF:
+            return None
+        marker = data[i + 1]
+        if marker == 0xFF:  # padding byte
+            i += 1
+            continue
+        if marker == 0xD9 or marker == 0xDA:  # EOI / SOS: no SOF before scan data
+            return None
+        if marker == 0x01 or 0xD0 <= marker <= 0xD8:  # standalone markers, no length
+            i += 2
+            continue
+        if i + 3 >= len(data):
+            return None
+        seg_len = (data[i + 2] << 8) | data[i + 3]
+        if seg_len < 2:
+            return None
+        if marker in sof_markers:
+            # payload: precision(1), height(2 BE), width(2 BE)
+            if i + 9 > len(data):
+                return None
+            height = (data[i + 5] << 8) | data[i + 6]
+            width = (data[i + 7] << 8) | data[i + 8]
+            return (width, height)
+        i += 2 + seg_len
+    return None
 
 
 def decode_frame(data):
     """Decode a bounded image payload; return None for invalid or oversized frames."""
     if not data or len(data) > MAX_FRAME_BYTES:
         return None
+    # JPEG (the /ws protocol): reject oversized images from the header,
+    # before allocating the decoded bitmap.
+    if len(data) >= 2 and data[0] == 0xFF and data[1] == 0xD8:
+        dims = _jpeg_dimensions(data)
+        if dims is None or dims[0] * dims[1] > MAX_FRAME_PIXELS:
+            return None
     frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
     if frame is None or frame.shape[0] * frame.shape[1] > MAX_FRAME_PIXELS:
         return None
@@ -104,18 +155,38 @@ def myosuite_available():
 
 @app.post('/api/dynamics')
 async def post_dynamics(request: Request):
-    body = await request.json()
+    content_length = request.headers.get('content-length')
+    if content_length is not None and content_length.isdigit() and int(content_length) > MAX_DYNAMICS_BYTES:
+        return JSONResponse({'error': 'request body too large'}, status_code=413)
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({'error': 'request body must be valid JSON'}, status_code=400)
     if not isinstance(body, dict) or not isinstance(body.get('steps'), list) or not body['steps']:
         return JSONResponse({'error': 'steps must be a non-empty list'}, status_code=400)
+    if len(body['steps']) > MAX_DYNAMICS_STEPS:
+        return JSONResponse({'error': f'steps exceeds the {MAX_DYNAMICS_STEPS}-frame limit'}, status_code=400)
+    if not all(isinstance(step, dict) for step in body['steps']):
+        return JSONResponse({'error': 'every step must be an object'}, status_code=400)
+    fps = body.get('fps', 30.0)
+    if not isinstance(fps, (int, float)) or isinstance(fps, bool) or not 1 <= fps <= 120:
+        return JSONResponse({'error': 'fps must be a number between 1 and 120'}, status_code=400)
     try:
         solver = _get_dynamics_solver()
     except ModuleNotFoundError as exc:
         return JSONResponse({'error': f'MuJoCo/myo_sim not installed: {exc.name}'}, status_code=501)
     loop = asyncio.get_running_loop()
     try:
-        payload = await loop.run_in_executor(DYNAMICS_EXECUTOR, lambda: solver(body))
+        payload = await asyncio.wait_for(
+            loop.run_in_executor(DYNAMICS_EXECUTOR, lambda: solver(body)),
+            timeout=DYNAMICS_TIMEOUT_S)
+    except asyncio.TimeoutError:
+        return JSONResponse({'error': 'dynamics computation timed out'}, status_code=504)
     except ValueError as exc:
         return JSONResponse({'error': str(exc)}, status_code=400)
+    except Exception:
+        logging.exception('Dynamics computation failed.')
+        return JSONResponse({'error': 'dynamics computation failed'}, status_code=500)
     return JSONResponse(payload)
 
 

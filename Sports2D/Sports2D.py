@@ -110,6 +110,7 @@
 ## INIT
 from importlib.metadata import version
 import argparse
+import copy
 import rtoml
 from datetime import datetime
 from pathlib import Path
@@ -507,7 +508,9 @@ def process(config='Config_demo.toml'):
     from Sports2D.process import process_fun
     
     if type(config) == dict:
-        config_dict = DEFAULT_CONFIG.copy()
+        # deepcopy: merge_dicts mutates nested dicts, so a shallow copy would
+        # leak overrides into the module-global DEFAULT_CONFIG for later calls.
+        config_dict = copy.deepcopy(DEFAULT_CONFIG)
         merge_dicts(config_dict, config)
     else:
         config_dict = read_config_file(config)
@@ -600,7 +603,7 @@ def main():
     if args.config:
         new_config = rtoml.load(Path(args.config))
     else:
-        new_config = DEFAULT_CONFIG.copy()
+        new_config = copy.deepcopy(DEFAULT_CONFIG)
         if not args.video_input: 
             new_config.get('base').update({'video_dir': Path(__file__).resolve().parent / 'Demo'})
 

@@ -62,6 +62,15 @@ jobs:
           KMP_DUPLICATE_LIB_OK: TRUE
         run: uv run pytest -v Sports2D/Utilities/tests.py web_proto/tests/test_server_frames.py --capture=sys
 
+      - name: Prepare browser test assets
+        env:
+          PYTHONIOENCODING: utf-8
+          KMP_DUPLICATE_LIB_OK: TRUE
+        run: uv run python web_proto/export_fixtures.py
+
+      - name: Test browser code (parity)
+        run: npm test --prefix web_proto
+
       - name: Check browser code
         run: |
           npm run typecheck --prefix web_proto
