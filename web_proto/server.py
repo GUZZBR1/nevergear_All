@@ -95,6 +95,13 @@ def _get_dynamics_solver():
     return _SOLVE_DYNAMICS
 
 
+@app.get('/api/myosuite/available')
+def myosuite_available():
+    """Report whether the optional MyoSuite GLB asset is present without triggering a 404."""
+    glb = HERE / 'browser/models/myosuite/fullbody_muscles_skin.glb'
+    return {'available': glb.is_file()}
+
+
 @app.post('/api/dynamics')
 async def post_dynamics(request: Request):
     body = await request.json()
