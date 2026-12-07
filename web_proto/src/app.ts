@@ -57,6 +57,7 @@ let providerReady: Promise<PoseProvider> | null = null;
 let rules: MotionRules | null = null;
 let stream: MediaStream | null = null;
 let running = false;
+let starting = false;
 /** Side chosen in the selector; null keeps the config default (one side per person index). */
 let fixedSide: string | null = null;
 let fpsCount = 0, fpsSince = performance.now(), fps = 0;
@@ -304,9 +305,13 @@ async function loop(): Promise<void> {
 // ---------------------------------------------------------------- setup and controls
 function setRepControls(cfg: BrowserConfig): void {
   const select = $<HTMLSelectElement>('repAngle');
-  select.innerHTML = cfg.angle_names.filter((n) => n.includes('knee') || n.includes('elbow') || n.includes('hip') || n.includes('shoulder'))
-    .map((n) => `<option value="${n}">${n}</option>`).join('');
-  select.value = 'right knee';
+  const options = cfg.angle_names.filter((n) => n.includes('knee') || n.includes('elbow') || n.includes('hip') || n.includes('shoulder'));
+  select.innerHTML = options.map((n) => `<option value="${n}">${n}</option>`).join('');
+  if (options.includes('right knee')) {
+    select.value = 'right knee';
+  } else if (options.length > 0) {
+    select.value = options[0];
+  }
 }
 
 function makeRules(): MotionRules {
@@ -337,30 +342,41 @@ function getProvider(cfg: BrowserConfig): Promise<PoseProvider> {
 }
 
 async function start(): Promise<void> {
-  if (running) return;
-  $('status').textContent = 'Carregando modelos...';
-  const cfg = await configReady;
-  const s = readSettings();
-  const p = await getProvider(cfg);
-  p.configure({ ...engineOptions(s), ...sideOption() });
-  provider = p;
+  if (running || starting) return;
+  starting = true;
+  $('start').toggleAttribute('disabled', true);
+  try {
+    $('status').textContent = 'Carregando modelos...';
+    const cfg = await configReady;
+    const s = readSettings();
+    const p = await getProvider(cfg);
+    p.configure({ ...engineOptions(s), ...sideOption() });
+    provider = p;
 
-  const [w, h] = s.resolution.split('x').map(Number);
-  setCaptureSize(w, h);
-  stream = await navigator.mediaDevices.getUserMedia({ video: { width: w, height: h }, audio: false });
-  video.srcObject = stream;
-  await video.play();
-  fitCaptureToVideo(w, h);
-  p.reset();
-  rules = makeRules();
-  running = true;
-  setRunningUi(true);
-  void loop();
+    const [w, h] = s.resolution.split('x').map(Number);
+    setCaptureSize(w, h);
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: w, height: h }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+    fitCaptureToVideo(w, h);
+    p.reset();
+    rules = makeRules();
+    running = true;
+    setRunningUi(true);
+    void loop();
+  } catch (err) {
+    stop();
+    throw err;
+  } finally {
+    starting = false;
+  }
 }
 
 function stop(): void {
   running = false;
-  stream?.getTracks().forEach((t) => t.stop());
+  const activeStream = stream ?? (video.srcObject as MediaStream | null);
+  activeStream?.getTracks().forEach((t) => t.stop());
+  video.srcObject = null;
   stream = null;
   octx.clearRect(0, 0, overlay.width, overlay.height);
   setRunningUi(false);

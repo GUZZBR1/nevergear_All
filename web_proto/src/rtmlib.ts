@@ -109,6 +109,7 @@ export function warpAffineBilinear(src: ImageBgr, M: number[], dstW: number, dst
   // dst(x, y) = src(Minv * (x, y)); the inverse is computed here like cv2 does without WARP_INVERSE_MAP
   const [a, b, c, d, e, f] = M;
   const det = a * e - b * d;
+  if (Math.abs(det) < 1e-12) return new Uint8Array(dstW * dstH * 3);
   const ia = e / det, ib = -b / det, ic = (b * f - c * e) / det;
   const id = -d / det, ie = a / det, iF = (c * d - a * f) / det;
   const out = new Uint8Array(dstW * dstH * 3);

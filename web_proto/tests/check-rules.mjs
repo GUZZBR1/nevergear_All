@@ -41,6 +41,14 @@ const ev2 = [];
 for (const v of [100, 180, 185, 170, 50, 40, 70]) ev2.push(...ra.update({ 'right knee': v }));
 check('alert once on exit above, once on exit below, back-in events', ev2.map((e) => e.type).join(',') === 'out_of_range,back_in_range,out_of_range,back_in_range', ev2.map((e) => `${e.type}:${e.value}`).join(' '));
 
+// reset clears out-of-range memory so re-entering out-of-range fires again
+const mr = new R.MotionRules({ angle: 'right knee', low: 90, high: 160 }, { 'right knee': [60, 175] });
+const beforeReset = mr.update({ 'right knee': 180 });
+mr.reset();
+const afterReset = mr.update({ 'right knee': 180 });
+check('MotionRules.reset clears RangeAlerts state',
+  beforeReset.some((e) => e.type === 'out_of_range') && afterReset.some((e) => e.type === 'out_of_range'));
+
 // symmetry
 check('symmetry equal', R.limbSymmetry(-40, 40) === 100);
 check('symmetry 50%', Math.abs(R.limbSymmetry(40, 20) - 50) < 1e-9);
