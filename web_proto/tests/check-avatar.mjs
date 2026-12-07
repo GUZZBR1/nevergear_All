@@ -21,16 +21,19 @@ const rots = anglesToJointRotations({
   trunk: 90,
   'left hip': null,
 });
-assert.ok(Math.abs(rots.femur_r[2] - Math.PI / 6) < 1e-12);
-assert.ok(Math.abs(rots.tibia_l[2] - (-Math.PI / 2)) < 1e-12);
-assert.ok(Math.abs(rots.talus_r[2]) < 1e-12);
-assert.ok(Math.abs(rots.humerus_r[2] - Math.PI / 4) < 1e-12);
-assert.ok(Math.abs(rots.ulna_l[2] - Math.PI / 3) < 1e-12);
-assert.ok(Math.abs(rots.torso[2]) < 1e-12);
+assert.ok(Math.abs(rots.femur_r[1] - Math.PI / 6) < 1e-12);
+assert.ok(Math.abs(rots.tibia_l[1] - (-Math.PI / 2)) < 1e-12);
+assert.ok(Math.abs(rots.talus_r[1]) < 1e-12);
+assert.ok(Math.abs(rots.humerus_r[1] - Math.PI / 4) < 1e-12);
+assert.ok(Math.abs(rots.ulna_l[1] - Math.PI / 3) < 1e-12);
+assert.ok(Math.abs(rots.torso[1]) < 1e-12);
 assert.equal(rots.femur_l, undefined);
 const rots2 = anglesToJointRotations({ 'left ankle': 20, trunk: 100 });
-assert.ok(Math.abs(rots2.talus_l[2] - (20 * Math.PI / 180)) < 1e-12);
-assert.ok(Math.abs(rots2.torso[2] - (10 * Math.PI / 180)) < 1e-12);
+assert.ok(Math.abs(rots2.talus_l[1] - (20 * Math.PI / 180)) < 1e-12);
+assert.ok(Math.abs(rots2.torso[1] - (10 * Math.PI / 180)) < 1e-12);
+// Forward lean (trunk < 90) must give a negative torso angle: rotation about +Y leans the upper body backward.
+const rots3 = anglesToJointRotations({ trunk: 80 });
+assert.ok(Math.abs(rots3.torso[1] - (-10 * Math.PI / 180)) < 1e-12);
 
 // 2. activationToColor
 const c0 = activationToColor(0);

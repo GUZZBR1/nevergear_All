@@ -306,6 +306,8 @@ async function loop(token: number): Promise<void> {
           handleEvents(rules.update(person.angles));
           avatar?.updateFromAngles(person.angles);
           if (recordingDynamics) recordedSteps.push({ result: { contract: 1, persons: [person] } });
+        } else {
+          avatar?.resetPose();
         }
 
         // real inference rate: completed frames per second, and the mean time per frame
