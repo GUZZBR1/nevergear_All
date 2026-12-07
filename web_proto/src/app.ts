@@ -573,6 +573,11 @@ async function loadAvatar(): Promise<void> {
   }
 }
 $('loadAvatar').addEventListener('click', () => { void loadAvatar(); });
+// Auto-load the 3D avatar when the optional MyoSuite GLB is present on the server (no 404 in console when absent).
+fetch('/api/myosuite/available')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d: { available?: boolean } | null) => { if (d?.available) void loadAvatar(); })
+  .catch(() => undefined);
 
 function isMuscleDynamicsPayload(v: unknown): v is MuscleDynamicsPayload {
   const p = v as MuscleDynamicsPayload | null;
