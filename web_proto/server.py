@@ -80,6 +80,38 @@ def index():
     return FileResponse(HERE / 'index.html')
 
 
+_SOLVE_DYNAMICS = None
+
+
+def _get_dynamics_solver():
+    global _SOLVE_DYNAMICS
+    if _SOLVE_DYNAMICS is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('mujoco_muscle_dynamics', HERE / 'scripts/mujoco-muscle-dynamics.py')
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _SOLVE_DYNAMICS = mod.solve_sequence
+    return _SOLVE_DYNAMICS
+
+
+@app.post('/api/dynamics')
+async def post_dynamics(request: Request):
+    from fastapi.responses import JSONResponse
+    body = await request.json()
+    if not isinstance(body, dict) or not isinstance(body.get('steps'), list) or not body['steps']:
+        return JSONResponse({'error': 'steps must be a non-empty list'}, status_code=400)
+    try:
+        solver = _get_dynamics_solver()
+    except ModuleNotFoundError as exc:
+        return JSONResponse({'error': f'MuJoCo/myo_sim not installed: {exc.name}'}, status_code=501)
+    loop = asyncio.get_running_loop()
+    try:
+        payload = await loop.run_in_executor(EXECUTOR, lambda: solver(body))
+    except ValueError as exc:
+        return JSONResponse({'error': str(exc)}, status_code=400)
+    return JSONResponse(payload)
+
+
 @app.websocket('/ws')
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()

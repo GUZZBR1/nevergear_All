@@ -9,7 +9,7 @@ import { ImageBgr } from './rtmlib';
 import { MotionRules, RuleEvent, limbSymmetry } from './rules';
 import { PoseProvider } from './provider';
 import { WorkerPoseProvider } from './workerClient';
-import type { MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
+import type { BodyRegion, MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
 
 const JOINT_PT: Record<string, string> = {
   ankle: 'Tornozelo', knee: 'Joelho', hip: 'Quadril', shoulder: 'Ombro', elbow: 'Cotovelo', wrist: 'Punho',
@@ -71,6 +71,8 @@ let msSum = 0, msCount = 0;
 let lastBackend = '';
 let avatar: MyoSuiteViewer | null = null;
 let heatmapTimer: number | null = null;
+let recordingDynamics = false;
+let recordedSteps: Array<{ result: { contract: number; persons: PersonPose[] } }> = [];
 
 // ---------------------------------------------------------------- profiles and settings
 type Profile = 'padrao' | 'fisioterapia';
@@ -301,6 +303,7 @@ async function loop(token: number): Promise<void> {
         if (person) {
           handleEvents(rules.update(person.angles));
           avatar?.updateFromAngles(person.angles);
+          if (recordingDynamics) recordedSteps.push({ result: { contract: 1, persons: [person] } });
         }
 
         // real inference rate: completed frames per second, and the mean time per frame
@@ -476,8 +479,17 @@ async function initAvatar(): Promise<void> {
     }
     const { MyoSuiteViewer: Viewer } = await import('./avatar');
     avatar = new Viewer(stage);
+    avatar.onSelect((pick) => {
+      if (pick.kind === 'bone') {
+        const load = pick.jointLoadN !== undefined ? ` · carga: ${pick.jointLoadN.toFixed(0)} N` : '';
+        $('avatar-status').textContent = `Osso: ${pick.name}${load}`;
+      } else {
+        const act = pick.activation !== undefined ? ` · ativação: ${(pick.activation * 100).toFixed(0)}%` : '';
+        $('avatar-status').textContent = `Músculo: ${pick.name}${act}`;
+      }
+    });
     const info = await avatar.load();
-    statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
+    statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos (clique para inspecionar).`;
   } catch (err: unknown) {
     statusEl.textContent = `Erro ao carregar MyoSuite: ${(err as Error).message}`;
   }
@@ -493,6 +505,39 @@ const syncVis = () => {
 $('showSkin').addEventListener('change', syncVis);
 $('showMuscles').addEventListener('change', syncVis);
 $('showBones').addEventListener('change', syncVis);
+$('regionFilter').addEventListener('change', () => {
+  avatar?.setRegionFilter($<HTMLSelectElement>('regionFilter').value as BodyRegion);
+});
+
+$('recordDynamics').addEventListener('click', async () => {
+  const btn = $('recordDynamics');
+  if (!recordingDynamics) {
+    recordedSteps = [];
+    recordingDynamics = true;
+    btn.textContent = 'Parar & Calcular MuJoCo';
+    $('avatar-status').textContent = 'Gravando movimento para análise muscular (MuJoCo)...';
+    return;
+  }
+  recordingDynamics = false;
+  btn.textContent = 'Gravar & Analisar (MuJoCo)';
+  if (!recordedSteps.length) {
+    $('avatar-status').textContent = 'Nenhum quadro gravado. Inicie a câmera antes de gravar.';
+    return;
+  }
+  $('avatar-status').textContent = `Calculando dinâmica muscular (${recordedSteps.length} quadros)...`;
+  try {
+    const res = await fetch('/api/dynamics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fps: Math.max(5, Math.round(fps || 30)), steps: recordedSteps }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    playHeatmap(data as MuscleDynamicsPayload);
+  } catch (err: unknown) {
+    $('avatar-status').textContent = `Erro na análise MuJoCo: ${(err as Error).message}`;
+  }
+});
 
 function playHeatmap(payload: MuscleDynamicsPayload): void {
   if (!payload.frames?.length || !avatar) return;
@@ -500,7 +545,7 @@ function playHeatmap(payload: MuscleDynamicsPayload): void {
   let idx = 0;
   const apply = () => {
     const f = payload.frames[idx % payload.frames.length];
-    const colored = avatar?.applyMuscleHeatmap(f.activations) ?? 0;
+    const colored = avatar?.applyMuscleHeatmap(f.activations, f.joint_loads_N) ?? 0;
     const peakLoad = f.joint_loads_N
       ? Object.entries(f.joint_loads_N).sort((a, b) => b[1] - a[1])[0]
       : null;

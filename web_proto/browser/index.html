@@ -50,6 +50,13 @@
     <label><input type="checkbox" id="showSkin" checked> Pele</label>
     <label><input type="checkbox" id="showMuscles" checked> Músculos</label>
     <label><input type="checkbox" id="showBones" checked> Ossos</label>
+    <select id="regionFilter">
+      <option value="all">Todas regiões</option>
+      <option value="upper">Membros superiores</option>
+      <option value="core">Tronco / Core</option>
+      <option value="lower">Membros inferiores</option>
+    </select>
+    <button id="recordDynamics" type="button">Gravar &amp; Analisar (MuJoCo)</button>
     <button id="playSampleHeatmap" type="button">Mapa de calor (exemplo MuJoCo)</button>
     <label>JSON: <input type="file" id="heatmapFile" accept=".json"></label>
   </div>
