@@ -17,6 +17,7 @@ import json
 import pathlib
 import numpy as np
 from scipy.optimize import lsq_linear
+from scipy.signal import butter, sosfiltfilt
 import mujoco
 import myo_sim
 
@@ -30,8 +31,8 @@ ANGLE_TO_JNT = {
     "left hip": ("hip_flexion_l", np.pi / 180.0, 0.0),
     "right knee": ("knee_angle_r", np.pi / 180.0, 0.0),
     "left knee": ("knee_angle_l", np.pi / 180.0, 0.0),
-    "right ankle": ("ankle_angle_r", np.pi / 180.0, -90.0),
-    "left ankle": ("ankle_angle_l", np.pi / 180.0, -90.0),
+    "right ankle": ("ankle_angle_r", np.pi / 180.0, 0.0),
+    "left ankle": ("ankle_angle_l", np.pi / 180.0, 0.0),
     "right shoulder": ("elv_angle_r", np.pi / 180.0, 0.0),
     "left shoulder": ("elv_angle_l", np.pi / 180.0, 0.0),
     "right elbow": ("elbow_flexion_r", np.pi / 180.0, 0.0),
@@ -40,20 +41,25 @@ ANGLE_TO_JNT = {
 
 LOAD_BODIES = ["femur_r", "tibia_r", "humerus_r", "ulna_r", "femur_l", "tibia_l", "humerus_l", "ulna_l", "torso"]
 
+# Sports2D ankle angles are already 0 deg at neutral dorsiflexion (standing fixture: ~0 deg), so no offset.
+# Smoothing: 4th-order Butterworth low-pass, sosfiltfilt (zero phase) needs n_frames > its padlen of 15.
+SOS_MIN_FRAMES = 15
+
 
 def extract_persons(step: dict) -> list[dict]:
-    """Read persons from a frame result or a legacy contract wrapper."""
-    result = step.get("result")
-    candidates = (
-        result,
-        result.get("contract") if isinstance(result, dict) else None,
-        step.get("contract"),
-        step,
-    )
-    for candidate in candidates:
-        if isinstance(candidate, dict) and isinstance(candidate.get("persons"), list):
-            return candidate["persons"]
-    return []
+    """Read persons from a sequence step.
+
+    Real PoseEngine output (sequence.json): step['result'] = {'contract': 1, 'persons': [...]}.
+    Also accepts a top-level step['persons'], and the older form where 'contract' is a dict holding 'persons'.
+    """
+    result = step.get("result") or {}
+    persons = result.get("persons") or step.get("persons")
+    if persons:
+        return persons
+    contract = result.get("contract") or step.get("contract")
+    if isinstance(contract, dict):
+        return contract.get("persons", [])
+    return []  # contract is the integer version (1) and carries no persons
 
 
 def solve_sequence(seq: dict) -> dict:
@@ -70,8 +76,6 @@ def solve_sequence(seq: dict) -> dict:
             jnt_dadr[s2d_name] = int(m.jnt_dofadr[jid])
 
     act_names = [mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_ACTUATOR, i) for i in range(m.nu)]
-    # Peak isometric force from MuJoCo muscle gainprm[2] (fallback 500 N if unspecified)
-    f_max = np.array([m.actuator_gainprm[i, 2] if m.actuator_gainprm[i, 2] > 1.0 else 500.0 for i in range(m.nu)])
 
     n_frames = len(seq["steps"])
     qpos_seq = np.tile(m.qpos0, (n_frames, 1))
@@ -100,15 +104,21 @@ def solve_sequence(seq: dict) -> dict:
     if applied_frames == 0:
         raise ValueError("No pose angles found in sequence steps (checked step.result.contract and step.contract).")
 
-    # Finite differences in tangent space (skip root freejoint 0..6, keep articulated joints)
+    # Velocities and accelerations in tangent space (skip root freejoint 0..6, keep articulated joints).
+    # Unwrap removes +-180 deg jumps; the low-pass keeps differentiation from amplifying noise into cfrc_int.
+    # np.gradient needs >= 2 samples; with fewer, qvel_seq and qacc_seq stay zero.
     tracked_dofs = sorted(set(jnt_dadr.values()))
     qvel_seq = np.zeros((n_frames, m.nv))
     qacc_seq = np.zeros((n_frames, m.nv))
-    for s2d_name, qadr in jnt_qadr.items():
-        dadr = jnt_dadr[s2d_name]
-        q = qpos_seq[:, qadr]
-        qvel_seq[:, dadr] = np.gradient(q, dt)
-        qacc_seq[:, dadr] = np.gradient(qvel_seq[:, dadr], dt)
+    if n_frames >= 2:
+        sos = butter(4, min(6.0, 0.45 * fps), btype="low", fs=fps, output="sos") if n_frames > SOS_MIN_FRAMES else None
+        for s2d_name, qadr in jnt_qadr.items():
+            dadr = jnt_dadr[s2d_name]
+            q = np.unwrap(qpos_seq[:, qadr])
+            if sos is not None:
+                q = sosfiltfilt(sos, q)
+            qvel_seq[:, dadr] = np.gradient(q, dt)
+            qacc_seq[:, dadr] = np.gradient(qvel_seq[:, dadr], dt)
 
     reg = 1e-2
     reg_mat = np.sqrt(reg) * np.eye(m.nu)
@@ -134,8 +144,31 @@ def solve_sequence(seq: dict) -> dict:
             d.moment_rowadr,
             d.moment_colind,
         )
-        A = (moment[:, tracked_dofs].T) * f_max[None, :]
-        tau = d.qfrc_inverse[tracked_dofs]
+        # Signed, length/velocity-dependent muscle gains and passive muscle bias:
+        # MuJoCo muscle force is gain * act + bias (gain < 0 since muscles pull),
+        # so J^T * (gain * act + bias) = tau_inverse => (J^T * gain) * act = tau_inverse - J^T * bias.
+        gain = np.array([
+            mujoco.mju_muscleGain(
+                d.actuator_length[i],
+                d.actuator_velocity[i],
+                m.actuator_lengthrange[i],
+                m.actuator_acc0[i],
+                m.actuator_gainprm[i, :9],
+            )
+            for i in range(m.nu)
+        ])
+        bias = np.array([
+            mujoco.mju_muscleBias(
+                d.actuator_length[i],
+                m.actuator_lengthrange[i],
+                m.actuator_acc0[i],
+                m.actuator_biasprm[i, :9],
+            )
+            for i in range(m.nu)
+        ])
+        moment_tracked = moment[:, tracked_dofs].T  # (ndof, nu)
+        A = moment_tracked * gain[None, :]
+        tau = d.qfrc_inverse[tracked_dofs] - moment_tracked @ bias
 
         # Regularized bounded least-squares: min ||A a - tau||^2 + reg ||a||^2, 0 <= a <= 1
         A_aug = np.vstack([A, reg_mat])
@@ -177,22 +210,21 @@ def solve_sequence(seq: dict) -> dict:
 
 
 def run_self_test() -> None:
-    """Known-response test: exercises fixture format (numeric contract + sibling persons) and ramp."""
+    """Known-response test: synthetic elbow/shoulder/knee ramp in the real PoseEngine format
+    (step['result'] = {'contract': 1, 'persons': [...]}), plus format and single-frame checks."""
+    def person(deg: float) -> dict:
+        return {"angles": {"right shoulder": deg, "right elbow": deg * 1.2, "right knee": deg * 0.8}}
+
     steps = []
     for i in range(6):
-        deg = i * 15.0
-        steps.append({
-            "result": {
-                "contract": 1,
-                "persons": [{
-                    "angles": {
-                        "right shoulder": deg,
-                        "right elbow": deg * 1.2,
-                        "right knee": deg * 0.8,
-                    }
-                }],
-            }
-        })
+        steps.append({"result": {"contract": 1, "frame_shape": [480, 640], "processing_ms": 1.0,
+                                 "persons": [person(i * 15.0)]}})
+
+    # extract_persons: real format, top-level persons, legacy dict contract, and integer contract without persons
+    assert len(extract_persons(steps[0])) == 1, "real format step['result']['persons'] not read"
+    assert len(extract_persons({"persons": [person(0.0)]})) == 1, "top-level step['persons'] not read"
+    assert len(extract_persons({"result": {"contract": {"persons": [person(0.0)]}}})) == 1, "legacy dict contract not read"
+    assert extract_persons({"result": {"contract": 1}}) == [], "integer contract without persons should yield []"
     payload = solve_sequence({"fps": 30.0, "steps": steps})
     assert payload["applied_frames"] == 6, f"expected 6 applied frames, got {payload['applied_frames']}"
     assert payload["held_frames"] == 0
@@ -208,7 +240,20 @@ def run_self_test() -> None:
     gap_steps = [steps[0], {"result": {"persons": []}}, steps[2]]
     gap = solve_sequence({"fps": 30.0, "steps": gap_steps})
     assert gap["held_frames"] == 1, f"expected 1 held frame, got {gap['held_frames']}"
-    print(f"PASS mujoco-muscle-dynamics self-test (6 frames, frame0={len(a0)} active, frame5={len(a5)} active)")
+
+    # a single frame must not reach np.gradient (it raises ValueError with fewer than 2 samples)
+    single = solve_sequence({"fps": 30.0, "steps": steps[:1]})
+    assert len(single["frames"]) == 1 and single["applied_frames"] == 1
+
+    # longer ramp (> SOS_MIN_FRAMES) exercises the unwrap + sosfiltfilt path
+    long_steps = [{"result": {"contract": 1, "persons": [person(i * 3.0)]}} for i in range(SOS_MIN_FRAMES + 5)]
+    long_payload = solve_sequence({"fps": 30.0, "steps": long_steps})
+    assert len(long_payload["frames"]) == len(long_steps)
+    for f in long_payload["frames"]:
+        for val in f["activations"].values():
+            assert np.isfinite(val) and 0.0 <= val <= 1.0, f"bad activation in filtered run: {val}"
+    print(f"PASS mujoco-muscle-dynamics self-test (6 frames, frame0={len(a0)} active, frame5={len(a5)} active, "
+          f"1-frame ok, {len(long_steps)}-frame filtered ok, 1 held frame ok)")
 
 
 def main() -> None:

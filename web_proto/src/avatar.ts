@@ -25,9 +25,9 @@ export function anglesToJointRotations(
 
   // Sagittal-plane flexion/extension rotates about the joint's lateral axis, which is local +Y in
   // the MyoSuite composite skeleton (verified from the GLB rest pose: each limb's child joint sits
-  // along local Z, the bone axis, and local +Y maps to world -X, the lateral direction on both sides).
-  // Positive rotation about +Y moves the distal segment anteriorly (+Z); knee flexion is the negative
-  // direction, so the knee angle is negated.
+  // along local +Z, the bone axis, toes sit along +X (anterior), and local +Y maps to world -X, the
+  // lateral direction on both sides). Rotation about +Y moves the distal segment toward +X (anterior),
+  // so knee flexion (positive Sports2D angle) is the negative direction and the knee angle is negated.
   const rHip = rad('right hip');
   if (rHip !== null) out.femur_r = [0, rHip, 0];
   const lHip = rad('left hip');
@@ -38,11 +38,12 @@ export function anglesToJointRotations(
   const lKnee = rad('left knee');
   if (lKnee !== null) out.tibia_l = [0, -Math.max(0, lKnee), 0];
 
-  // Ankle: 90 deg is neutral; positive rotation about +Y lifts the toes (dorsiflexion).
+  // Sports2D ankle is already 0 at neutral (its +90 offset is applied upstream). Positive rotation
+  // about +Y lifts the toes (dorsiflexion), so no offset is applied here.
   const rAnkle = rad('right ankle');
-  if (rAnkle !== null) out.talus_r = [0, rAnkle - 90 * DEG, 0];
+  if (rAnkle !== null) out.talus_r = [0, rAnkle, 0];
   const lAnkle = rad('left ankle');
-  if (lAnkle !== null) out.talus_l = [0, lAnkle - 90 * DEG, 0];
+  if (lAnkle !== null) out.talus_l = [0, lAnkle, 0];
 
   const rShoulder = rad('right shoulder');
   if (rShoulder !== null) out.humerus_r = [0, rShoulder, 0];
@@ -54,9 +55,10 @@ export function anglesToJointRotations(
   const lElbow = rad('left elbow');
   if (lElbow !== null) out.ulna_l = [0, Math.max(0, lElbow), 0];
 
-  // Trunk sign convention is not verified: +Y leans the upper body backward in the rest-pose geometry.
+  // Sports2D trunk is measured from the horizontal: +90 deg when upright, so subtract 90 to make upright = 0.
+  // Rotation about +Y leans the upper body backward, so a forward lean (trunk < 90) gives a negative angle.
   const trunk = rad('trunk');
-  if (trunk !== null) out.torso = [0, trunk, 0];
+  if (trunk !== null) out.torso = [0, trunk - 90 * DEG, 0];
 
   return out;
 }
@@ -143,6 +145,8 @@ export interface MuscleDynamicsPayload {
 
 export class MyoSuiteViewer {
   private renderer: THREE.WebGLRenderer | null = null;
+  /** False when WebGL is unavailable: load() then refuses to download the GLB files. */
+  readonly hasWebGL: boolean;
   private scene = new THREE.Scene();
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls | null = null;
@@ -182,12 +186,14 @@ export class MyoSuiteViewer {
       this.renderer = null;
       container.textContent = 'WebGL indisponível neste ambiente.';
     }
+    this.hasWebGL = this.renderer !== null;
   }
 
   async load(
     bodyUrl = './models/myosuite/fullbody_muscles_skin.glb',
     bonesUrl = './models/myosuite/fullbody_bones.glb',
   ): Promise<{ joints: number; muscles: number; bones: number }> {
+    if (!this.hasWebGL) throw new Error('WebGL indisponível: modelo 3D não carregado.');
     const loader = new GLTFLoader();
     const bodyGltf = await loader.loadAsync(bodyUrl);
     this.rootGroup.add(bodyGltf.scene);
@@ -284,6 +290,26 @@ export class MyoSuiteViewer {
     }
   }
 
+  /** Stops the render loop and frees GPU resources (geometries, materials, controls, renderer). */
+  dispose(): void {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.rootGroup.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry?.dispose();
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of materials) mat.dispose();
+    });
+    this.controls?.dispose();
+    this.renderer?.domElement.remove();
+    this.renderer?.dispose();
+    this.controls = null;
+    this.renderer = null;
+    this.ready = false;
+  }
   applyMuscleHeatmap(activations: Record<string, number>): number {
     if (!this.ready) return 0;
     const allMeshNames = Array.from(this.muscleMeshes.keys());

@@ -70,6 +70,7 @@ let fpsCount = 0, fpsSince = performance.now(), fps = 0;
 let msSum = 0, msCount = 0;
 let lastBackend = '';
 let avatar: MyoSuiteViewer | null = null;
+let avatarLoading = false;
 let heatmapTimer: number | null = null;
 
 // ---------------------------------------------------------------- profiles and settings
@@ -429,6 +430,8 @@ function stop(): void {
   stream = null;
   octx.clearRect(0, 0, overlay.width, overlay.height);
   setRunningUi(false);
+  stopHeatmap();
+  avatar?.resetPose();
   $('status').textContent = 'Parado.';
 }
 
@@ -443,6 +446,8 @@ $('reset').addEventListener('click', () => {
   primaryIdx = null;
   $('reps').textContent = '0';
   updatePanel(undefined);
+  stopHeatmap();
+  avatar?.resetPose();
 });
 $('side').addEventListener('change', () => {
   fixedSide = $<HTMLSelectElement>('side').value;
@@ -466,28 +471,8 @@ $('repAngle').addEventListener('change', () => { sessionEpoch++; rules = makeRul
 $('repLow').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
 $('repHigh').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
 
-// ---------------------------------------------------------------- MyoSuite 3D viewer
-async function initAvatar(): Promise<void> {
-  const stage = $('avatar-stage');
-  const statusEl = $('avatar-status');
-  try {
-    const head = await fetch('./models/myosuite/fullbody_muscles_skin.glb', { method: 'HEAD' });
-    if (!head.ok) {
-      statusEl.textContent = "Modelo 3D MyoSuite opcional não baixado. Rode 'npm run models:myosuite' em web_proto/.";
-      return;
-    }
-    const { MyoSuiteViewer: Viewer } = await import('./avatar');
-    const viewer = new Viewer(stage);
-    const info = await viewer.load();
-    // Publish the viewer only once it is ready, so a failed load is never treated as usable.
-    avatar = viewer;
-    // Apply any checkbox changes the user made while the model was still loading.
-    syncVis();
-    statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
-  } catch (err: unknown) {
-    statusEl.textContent = `Erro ao carregar MyoSuite: ${(err as Error).message}`;
-  }
-}
+// ---------------------------------------------------------------- MyoSuite 3D viewer (loaded on demand)
+const AVATAR_BODY_URL = './models/myosuite/fullbody_muscles_skin.glb';
 
 const syncVis = () => {
   avatar?.setVisibility({
@@ -500,9 +485,62 @@ $('showSkin').addEventListener('change', syncVis);
 $('showMuscles').addEventListener('change', syncVis);
 $('showBones').addEventListener('change', syncVis);
 
+/**
+ * Loads the optional MyoSuite viewer when the user asks for it. Doing it at page load would send a HEAD
+ * request that returns 404 whenever the GLB was not downloaded, which shows up as a console error.
+ */
+async function loadAvatar(): Promise<void> {
+  if (avatar || avatarLoading) return;
+  const statusEl = $('avatar-status');
+  const btn = $<HTMLButtonElement>('loadAvatar');
+  avatarLoading = true;
+  btn.disabled = true;
+  statusEl.textContent = 'Carregando modelo anatômico MyoSuite...';
+  try {
+    const head = await fetch(AVATAR_BODY_URL, { method: 'HEAD' });
+    if (!head.ok) {
+      statusEl.textContent = "Modelo 3D MyoSuite opcional não baixado. Rode 'npm run models:myosuite' em web_proto/.";
+      return;
+    }
+    const { MyoSuiteViewer: Viewer } = await import('./avatar');
+    const viewer = new Viewer($('avatar-stage'));
+    if (!viewer.hasWebGL) {
+      statusEl.textContent = 'WebGL indisponível neste navegador: o modelo 3D não foi carregado.';
+      return;
+    }
+    const info = await viewer.load(AVATAR_BODY_URL);
+    avatar = viewer;
+    syncVis(); // checkboxes may have changed while the model was loading
+    statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
+  } catch (err: unknown) {
+    statusEl.textContent = `Erro ao carregar MyoSuite: ${(err as Error).message}`;
+  } finally {
+    avatarLoading = false;
+    btn.disabled = avatar !== null;
+  }
+}
+$('loadAvatar').addEventListener('click', () => { void loadAvatar(); });
+
+function isMuscleDynamicsPayload(v: unknown): v is MuscleDynamicsPayload {
+  const p = v as MuscleDynamicsPayload | null;
+  return typeof p === 'object' && p !== null && Array.isArray(p.frames) && p.frames.length > 0 &&
+    p.frames.every((f) => typeof f === 'object' && f !== null && typeof f.time === 'number' &&
+      typeof f.activations === 'object' && f.activations !== null);
+}
+
+function stopHeatmap(): void {
+  if (heatmapTimer === null) return;
+  window.clearInterval(heatmapTimer);
+  heatmapTimer = null;
+}
+
 function playHeatmap(payload: MuscleDynamicsPayload): void {
-  if (!payload.frames?.length || !avatar) return;
-  if (heatmapTimer !== null) window.clearInterval(heatmapTimer);
+  const statusEl = $('avatar-status');
+  if (!avatar) {
+    statusEl.textContent = 'Carregue o modelo 3D antes de tocar um mapa de calor.';
+    return;
+  }
+  stopHeatmap();
   let idx = 0;
   const apply = () => {
     const f = payload.frames[idx % payload.frames.length];
@@ -510,7 +548,7 @@ function playHeatmap(payload: MuscleDynamicsPayload): void {
     const peakLoad = f.joint_loads_N
       ? Object.entries(f.joint_loads_N).sort((a, b) => b[1] - a[1])[0]
       : null;
-    $('avatar-status').textContent = `Mapa de calor (${payload.model}) · t=${f.time.toFixed(2)}s · ` +
+    statusEl.textContent = `Mapa de calor (${payload.model}) · t=${f.time.toFixed(2)}s · ` +
       `${colored} músculos ativos` + (peakLoad ? ` · carga pico ${peakLoad[0]}: ${peakLoad[1].toFixed(0)} N` : '');
     idx += 1;
   };
@@ -518,32 +556,30 @@ function playHeatmap(payload: MuscleDynamicsPayload): void {
   heatmapTimer = window.setInterval(apply, Math.max(33, Math.round(1000 / (payload.fps || 30))));
 }
 
-/** Minimal shape check so a malformed upload is reported instead of failing inside the playback timer. */
-function isMuscleDynamicsPayload(v: unknown): v is MuscleDynamicsPayload {
-  if (typeof v !== 'object' || v === null) return false;
-  const frames = (v as { frames?: unknown }).frames;
-  return Array.isArray(frames) && frames.every((f) =>
-    typeof f === 'object' && f !== null &&
-    typeof (f as { time?: unknown }).time === 'number' &&
-    typeof (f as { activations?: unknown }).activations === 'object');
-}
-
 $('heatmapFile').addEventListener('change', async () => {
   const file = $<HTMLInputElement>('heatmapFile').files?.[0];
   if (!file) return;
   try {
     const payload: unknown = JSON.parse(await file.text());
-    if (!isMuscleDynamicsPayload(payload)) throw new Error('formato inesperado (esperado frames[].time e activations)');
+    if (!isMuscleDynamicsPayload(payload)) {
+      $('avatar-status').textContent = 'JSON inválido: esperado um objeto com "frames" (cada um com "time" e "activations").';
+      return;
+    }
     playHeatmap(payload);
   } catch (err: unknown) {
-    $('avatar-status').textContent = `Arquivo de mapa de calor inválido: ${(err as Error).message}`;
+    $('avatar-status').textContent = `Não foi possível ler o JSON: ${(err as Error).message}`;
   }
 });
 
 $('playSampleHeatmap').addEventListener('click', async () => {
-  const res = await fetch('./models/myosuite/sample_heatmap.json');
-  if (!res.ok) { $('avatar-status').textContent = 'sample_heatmap.json não encontrado (rode scripts/mujoco-muscle-dynamics.py).'; return; }
-  playHeatmap(await res.json() as MuscleDynamicsPayload);
+  const statusEl = $('avatar-status');
+  try {
+    const res = await fetch('./models/myosuite/sample_heatmap.json');
+    if (!res.ok) { statusEl.textContent = 'sample_heatmap.json não encontrado (rode scripts/mujoco-muscle-dynamics.py).'; return; }
+    const payload: unknown = await res.json();
+    if (!isMuscleDynamicsPayload(payload)) { statusEl.textContent = 'sample_heatmap.json com formato inesperado.'; return; }
+    playHeatmap(payload);
+  } catch (err: unknown) {
+    statusEl.textContent = `Erro ao carregar o mapa de calor de exemplo: ${(err as Error).message}`;
+  }
 });
-
-void initAvatar();
