@@ -9,7 +9,7 @@ import { ImageBgr } from './rtmlib';
 import { MotionRules, RuleEvent, limbSymmetry } from './rules';
 import { PoseProvider } from './provider';
 import { WorkerPoseProvider } from './workerClient';
-import { MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
+import type { MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
 
 const JOINT_PT: Record<string, string> = {
   ankle: 'Tornozelo', knee: 'Joelho', hip: 'Quadril', shoulder: 'Ombro', elbow: 'Cotovelo', wrist: 'Punho',
@@ -476,7 +476,8 @@ async function initAvatar(): Promise<void> {
       statusEl.textContent = "Modelo 3D MyoSuite opcional não baixado. Rode 'npm run models:myosuite' em web_proto/.";
       return;
     }
-    const viewer = new MyoSuiteViewer(stage);
+    const { MyoSuiteViewer: Viewer } = await import('./avatar');
+    const viewer = new Viewer(stage);
     const info = await viewer.load();
     // Publish the viewer only once it is ready, so a failed load is never treated as usable.
     avatar = viewer;

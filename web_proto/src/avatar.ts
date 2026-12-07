@@ -150,7 +150,6 @@ export class MyoSuiteViewer {
   private restQuats = new Map<string, THREE.Quaternion>();
   private muscleMeshes = new Map<string, THREE.Mesh>();
   private skinMesh: THREE.Mesh | null = null;
-  private boneGroup = new THREE.Group();
   private rootGroup = new THREE.Group();
   private rafId: number | null = null;
   private ready = false;
@@ -194,11 +193,9 @@ export class MyoSuiteViewer {
     this.rootGroup.add(bodyGltf.scene);
 
     bodyGltf.scene.traverse((obj) => {
-      if (obj.type === 'Bone' || obj.name) {
-        if ((obj as THREE.Bone).isBone) {
-          this.joints.set(obj.name, obj);
-          this.restQuats.set(obj.name, obj.quaternion.clone());
-        }
+      if ((obj as THREE.Bone).isBone) {
+        this.joints.set(obj.name, obj);
+        this.restQuats.set(obj.name, obj.quaternion.clone());
       }
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;

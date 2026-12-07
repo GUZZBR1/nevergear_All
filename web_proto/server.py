@@ -36,6 +36,18 @@ CONFIG = default_config()
 # One worker: the pose tracker is stateful and must not run two frames at once.
 EXECUTOR = ThreadPoolExecutor(max_workers=1)
 logging.basicConfig(level=logging.INFO)
+MAX_FRAME_BYTES = 5 * 1024 * 1024
+MAX_FRAME_PIXELS = 1920 * 1080
+
+
+def decode_frame(data):
+    """Decode a bounded image payload; return None for invalid or oversized frames."""
+    if not data or len(data) > MAX_FRAME_BYTES:
+        return None
+    frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if frame is None or frame.shape[0] * frame.shape[1] > MAX_FRAME_PIXELS:
+        return None
+    return frame
 
 
 @asynccontextmanager
@@ -77,15 +89,15 @@ async def websocket_endpoint(websocket: WebSocket):
         await websocket.send_text(json.dumps({'type': 'meta', **meta(CONFIG)}))
         while True:
             data = await websocket.receive_bytes()
-            frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+            frame = decode_frame(data)
             if frame is None:
-                await websocket.send_text(json.dumps({'type': 'error', 'message': 'frame could not be decoded'}))
+                await websocket.send_text(json.dumps({'type': 'error', 'code': 'invalid_frame', 'message': 'Frame is invalid or exceeds limits'}))
                 continue
             try:
                 result = await loop.run_in_executor(EXECUTOR, lambda: process_frame(frame, CONFIG, session))
             except Exception as error:
                 logging.exception('Frame processing failed.')
-                await websocket.send_text(json.dumps({'type': 'error', 'message': str(error)}))
+                await websocket.send_text(json.dumps({'type': 'error', 'code': 'processing_failed', 'message': 'Frame processing failed'}))
                 continue
             await websocket.send_text(json.dumps({'type': 'frame', **result}))
     except WebSocketDisconnect:
