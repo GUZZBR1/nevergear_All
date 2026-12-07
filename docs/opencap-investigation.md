@@ -55,7 +55,7 @@ Script: `cd web_proto && npm run bench:mediapipe` (`MP_MODEL=full|heavy`, `MP_CO
 | full | 0.5 | 1 de 12 | 1 | 1.9° / 1.9° | 2.2° / 2.2° |
 | full | 0.2 | 10 de 12 | 11 | 4.5° / 27.7° | 16.7° / 100.9° |
 | heavy | 0.5 | 1 de 12 | 1 | 0.2° / 0.2° | 2.7° / 2.7° |
-| heavy | 0.2 | 10 de 12 | 12 | 23.8° / 92.1° | 63.3° / 90.4° |
+| heavy | 0.2 | 10 de 12 | 12 | 15.6° / 92.1° | 33.6° / 90.4° |
 
 Leitura: com limiar padrão, o MediaPipe quase não detecta a pessoa neste clipe, que tem duas pessoas, uma pulando e uma andando, com contraluz. Com limiar baixo, ele detecta mais, mas com erros grandes. Não há evidência de que ele substitua o RTMPose em 2D neste vídeo. Não medido: a causa dos erros grandes (pareamento errado ou erro do modelo) e o desempenho em outros vídeos. Com 12 frames de um clipe só, o resultado vale só para este clipe.
 
