@@ -111,11 +111,15 @@ const MUSCLE_KEYWORDS: Array<[RegExp, RegExp]> = [
 
 export function matchMuscleMeshes(actuatorName: string, meshNames: string[]): string[] {
   const isLeft = /_l$/i.test(actuatorName);
-  const isRight = /_r$/i.test(actuatorName);
-  const sideRe = isLeft ? /\bleft\b/i : isRight ? /\bright\b/i : null;
+  // In MyoSim 0.2.5, right-arm actuators (e.g. DELT1, BIClong, TRIlong, PECM1) have no _r suffix,
+  // while left-side actuators always end in _l; treat non-_l actuators as right-side by default.
+  const sideRe = isLeft ? /\bleft\b/i : /\bright\b/i;
   for (const [actRe, meshRe] of MUSCLE_KEYWORDS) {
     if (actRe.test(actuatorName)) {
-      return meshNames.filter((m) => meshRe.test(m) && (!sideRe || sideRe.test(m)));
+      return meshNames.filter((m) => {
+        const norm = m.replace(/_/g, ' ');
+        return meshRe.test(norm) && sideRe.test(norm);
+      });
     }
   }
   return [];
@@ -160,8 +164,7 @@ export class MyoSuiteViewer {
     dir.position.set(2, 4, 3);
     this.scene.add(hemi, dir);
 
-    // MyoSuite GLB is Z-up; rotate -90 deg around X so the model stands upright in Three.js Y-up
-    this.rootGroup.rotation.x = -Math.PI / 2;
+    // The downloaded composite atlas is already in Three.js's Y-up coordinates.
     this.scene.add(this.rootGroup);
 
     try {
@@ -206,7 +209,8 @@ export class MyoSuiteViewer {
           mat.depthWrite = false;
           mesh.material = mat;
         } else {
-          this.muscleMeshes.set(mesh.name, mesh);
+          const origName = typeof mesh.userData?.name === 'string' && mesh.userData.name ? mesh.userData.name : mesh.name;
+          this.muscleMeshes.set(origName, mesh);
         }
       }
     });
@@ -301,7 +305,6 @@ export class MyoSuiteViewer {
     this.renderer = null;
     this.ready = false;
   }
-
   applyMuscleHeatmap(activations: Record<string, number>): number {
     if (!this.ready) return 0;
     const allMeshNames = Array.from(this.muscleMeshes.keys());

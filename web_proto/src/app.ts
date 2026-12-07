@@ -275,7 +275,20 @@ async function loop(token: number): Promise<void> {
   if (!running || token !== loopToken || !provider || !rules) return;
   try {
     if (video.readyState >= 2) {
-      cctx.drawImage(video, 0, 0, captureW, captureH);
+      // Preserve source camera aspect ratio via center-crop so 16:9 streams are not stretched into 4:3
+      const vw = video.videoWidth || captureW;
+      const vh = video.videoHeight || captureH;
+      const targetAspect = captureW / captureH;
+      const srcAspect = vw / vh;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (srcAspect > targetAspect) {
+        sw = Math.round(vh * targetAspect);
+        sx = Math.round((vw - sw) / 2);
+      } else if (srcAspect < targetAspect) {
+        sh = Math.round(vw / targetAspect);
+        sy = Math.round((vh - sh) / 2);
+      }
+      cctx.drawImage(video, sx, sy, sw, sh, 0, 0, captureW, captureH);
       const rgba = cctx.getImageData(0, 0, captureW, captureH).data;
       const img: ImageBgr = { data: rgbaToBgr(rgba, captureW, captureH), width: captureW, height: captureH };
       const epoch = sessionEpoch;

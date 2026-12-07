@@ -41,7 +41,40 @@ assert.ok(c1[0] === 1 && c1[1] < 0.2);
 assert.deepEqual(activationToColor(-5), c0);
 assert.deepEqual(activationToColor(99), c1);
 
-// 3. matchMuscleMeshes against real GLB mesh names (if downloaded)
+// 3. matchMuscleMeshes through a real GLTFLoader.parse() scene (sanitized names + userData.name)
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+globalThis.ProgressEvent ??= Event;
+
+const miniGltf = {
+  asset: { version: '2.0' },
+  scene: 0,
+  scenes: [{ nodes: [0, 1, 2, 3] }],
+  nodes: [
+    { name: 'Acromial part of left deltoid [FJ1467M]', mesh: 0 },
+    { name: 'Acromial part of right deltoid [FJ1467]', mesh: 0 },
+    { name: 'Long head of left biceps brachii [FJ1482M]', mesh: 0 },
+    { name: 'Long head of right biceps brachii [FJ1482]', mesh: 0 },
+  ],
+  meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+  buffers: [{ uri: 'data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA', byteLength: 36 }],
+  bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 36 }],
+  accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] }],
+};
+
+const parsed = await new Promise((resolve, reject) => {
+  new GLTFLoader().parse(JSON.stringify(miniGltf), '', resolve, reject);
+});
+const loaderMeshNames = [];
+parsed.scene.traverse((obj) => {
+  if (obj.isMesh) loaderMeshNames.push(obj.userData?.name || obj.name);
+});
+assert.equal(loaderMeshNames.length, 4);
+assert.deepEqual(matchMuscleMeshes('DELT1', loaderMeshNames), ['Acromial part of right deltoid [FJ1467]']);
+assert.deepEqual(matchMuscleMeshes('DELT1_l', loaderMeshNames), ['Acromial part of left deltoid [FJ1467M]']);
+assert.deepEqual(matchMuscleMeshes('BIClong', loaderMeshNames), ['Long head of right biceps brachii [FJ1482]']);
+assert.deepEqual(matchMuscleMeshes('BIClong_l', loaderMeshNames), ['Long head of left biceps brachii [FJ1482M]']);
+
+// 4. matchMuscleMeshes against real GLB mesh names (if downloaded)
 const glbPath = path.join(root, 'browser/models/myosuite/fullbody_muscles_skin.glb');
 if (existsSync(glbPath)) {
   const buf = readFileSync(glbPath);

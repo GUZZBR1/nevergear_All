@@ -126,8 +126,9 @@ def solve_sequence(seq: dict) -> dict:
     for f_idx in range(n_frames):
         d.qpos[:] = qpos_seq[f_idx]
         d.qvel[:] = qvel_seq[f_idx]
-        d.qacc[:] = qacc_seq[f_idx]
         mujoco.mj_forward(m, d)
+        # Restore recorded acceleration after mj_forward (which overwrites qacc with simulated accel)
+        d.qacc[:] = qacc_seq[f_idx]
         mujoco.mj_inverse(m, d)
         mujoco.mj_rnePostConstraint(m, d)
 
@@ -197,7 +198,6 @@ def run_self_test() -> None:
     assert len(extract_persons({"persons": [person(0.0)]})) == 1, "top-level step['persons'] not read"
     assert len(extract_persons({"result": {"contract": {"persons": [person(0.0)]}}})) == 1, "legacy dict contract not read"
     assert extract_persons({"result": {"contract": 1}}) == [], "integer contract without persons should yield []"
-
     payload = solve_sequence({"fps": 30.0, "steps": steps})
     assert payload["applied_frames"] == 6, f"expected 6 applied frames, got {payload['applied_frames']}"
     assert len(payload["frames"]) == 6
@@ -207,7 +207,6 @@ def run_self_test() -> None:
     for f in payload["frames"]:
         for val in f["activations"].values():
             assert 0.0 <= val <= 1.0, f"activation out of [0, 1]: {val}"
-
     # a single frame must not reach np.gradient (it raises ValueError with fewer than 2 samples)
     single = solve_sequence({"fps": 30.0, "steps": steps[:1]})
     assert len(single["frames"]) == 1 and single["applied_frames"] == 1
