@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "esbuild src/app.ts src/worker.ts --bundle --format=esm --target=es2020 --outdir=browser --sourcemap && node scripts/copy-ort.mjs",
-    "test": "node tests/check-oneeuro.mjs && node tests/check-rules.mjs && node tests/check-angles.mjs && node tests/check-detector-pose.mjs && node tests/check-pipeline.mjs && node tests/check-tracking.mjs && node tests/check-empty-frames.mjs",
+    "test": "node tests/check-oneeuro.mjs && node tests/check-rules.mjs && node tests/check-angles.mjs && node tests/check-detector-pose.mjs && node tests/check-pipeline.mjs && node tests/check-tracking.mjs && node tests/check-empty-frames.mjs && node tests/check-fixed-side.mjs",
     "e2e": "node tests/e2e-browser.mjs",
     "bench:mediapipe": "node scripts/copy-mediapipe.mjs && node tests/bench-mediapipe.mjs"
   },

@@ -58,7 +58,7 @@ let rules: MotionRules | null = null;
 let stream: MediaStream | null = null;
 let running = false;
 /** Side chosen in the selector; null keeps the config default (one side per person index). */
-let visibleSide: string[] | null = null;
+let fixedSide: string | null = null;
 let fpsCount = 0, fpsSince = performance.now(), fps = 0;
 let msSum = 0, msCount = 0;
 let lastBackend = '';
@@ -106,7 +106,7 @@ function engineOptions(s: Settings): Partial<EngineOptions> {
 }
 
 function sideOption(): Partial<EngineOptions> {
-  return visibleSide ? { visibleSide } : {};
+  return { fixedSide };
 }
 
 /** Runtime options go to the worker live; the resolution is applied when the camera starts. */
@@ -379,7 +379,7 @@ $('reset').addEventListener('click', () => {
   updatePanel(undefined);
 });
 $('side').addEventListener('change', () => {
-  visibleSide = [$<HTMLSelectElement>('side').value];
+  fixedSide = $<HTMLSelectElement>('side').value;
   provider?.configure(sideOption());
   provider?.reset();
   primaryIdx = null;

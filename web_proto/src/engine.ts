@@ -105,6 +105,11 @@ export interface EngineOptions {
   adaptive: boolean;
   /** Side per person index, as the `visible_side` config: ['auto'], ['right'], ... */
   visibleSide: string[];
+  /**
+   * Explicit side from the UI, applied to every person whatever their track slot. null keeps the
+   * per-index `visibleSide`. Chosen per slot, a returning person (new slot) would silently fall back to 'auto'.
+   */
+  fixedSide: string | null;
 }
 
 export function defaultEngineOptions(cfg: BrowserConfig): EngineOptions {
@@ -113,6 +118,7 @@ export function defaultEngineOptions(cfg: BrowserConfig): EngineOptions {
     singlePerson: false,
     adaptive: false,
     visibleSide: Array.isArray(cfg.visible_side) ? cfg.visible_side.slice() : [cfg.visible_side],
+    fixedSide: null,
   };
 }
 
@@ -260,7 +266,7 @@ export class PoseEngine {
         }
       }
 
-      const side = sides.length > p ? sides[p] : 'auto';
+      const side = this.opts.fixedSide ?? (sides.length > p ? sides[p] : 'auto');
       const res = computeAnglesForPerson(
         person.X, person.Y, side, this.cfg.skeleton.has_toe_heel, ids, names,
         angleNames, this.cfg.angle_dict, this.lrIdx,
