@@ -15,6 +15,7 @@ uv pip install --python .venv/bin/python -e ".[web]"
 cd web_proto
 npm install
 npm run build                                  # gera browser/app.js, browser/worker.js e copia browser/ort/
+npm run models:myosuite                        # opcional: baixa assets 3D MyoSuite para o viewer Three.js
 cp ~/.cache/rtmlib/hub/checkpoints/yolox_tiny_*.onnx browser/models/yolox_tiny.onnx
 cp ~/.cache/rtmlib/hub/checkpoints/rtmpose-s_simcc-body7_pt-body7-halpe26_*.onnx browser/models/rtmpose_s_halpe26.onnx
 cd ..

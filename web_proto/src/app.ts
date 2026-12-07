@@ -9,6 +9,7 @@ import { ImageBgr } from './rtmlib';
 import { MotionRules, RuleEvent, limbSymmetry } from './rules';
 import { PoseProvider } from './provider';
 import { WorkerPoseProvider } from './workerClient';
+import { MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
 
 const JOINT_PT: Record<string, string> = {
   ankle: 'Tornozelo', knee: 'Joelho', hip: 'Quadril', shoulder: 'Ombro', elbow: 'Cotovelo', wrist: 'Punho',
@@ -68,6 +69,8 @@ let fixedSide: string | null = null;
 let fpsCount = 0, fpsSince = performance.now(), fps = 0;
 let msSum = 0, msCount = 0;
 let lastBackend = '';
+let avatar: MyoSuiteViewer | null = null;
+let heatmapTimer: number | null = null;
 
 // ---------------------------------------------------------------- profiles and settings
 type Profile = 'padrao' | 'fisioterapia';
@@ -271,7 +274,20 @@ async function loop(token: number): Promise<void> {
   if (!running || token !== loopToken || !provider || !rules) return;
   try {
     if (video.readyState >= 2) {
-      cctx.drawImage(video, 0, 0, captureW, captureH);
+      // Preserve source camera aspect ratio via center-crop so 16:9 streams are not stretched into 4:3
+      const vw = video.videoWidth || captureW;
+      const vh = video.videoHeight || captureH;
+      const targetAspect = captureW / captureH;
+      const srcAspect = vw / vh;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (srcAspect > targetAspect) {
+        sw = Math.round(vh * targetAspect);
+        sx = Math.round((vw - sw) / 2);
+      } else if (srcAspect < targetAspect) {
+        sh = Math.round(vw / targetAspect);
+        sy = Math.round((vh - sh) / 2);
+      }
+      cctx.drawImage(video, sx, sy, sw, sh, 0, 0, captureW, captureH);
       const rgba = cctx.getImageData(0, 0, captureW, captureH).data;
       const img: ImageBgr = { data: rgbaToBgr(rgba, captureW, captureH), width: captureW, height: captureH };
       const epoch = sessionEpoch;
@@ -282,7 +298,10 @@ async function loop(token: number): Promise<void> {
         const person = primaryPerson(out);
         draw(out, person);
         updatePanel(person);
-        if (person) handleEvents(rules.update(person.angles));
+        if (person) {
+          handleEvents(rules.update(person.angles));
+          avatar?.updateFromAngles(person.angles);
+        }
 
         // real inference rate: completed frames per second, and the mean time per frame
         fpsCount += 1;
@@ -444,3 +463,64 @@ for (const id of ['detFreq', 'singlePerson', 'adaptive']) {
 $('repAngle').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
 $('repLow').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
 $('repHigh').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
+
+// ---------------------------------------------------------------- MyoSuite 3D viewer
+async function initAvatar(): Promise<void> {
+  const stage = $('avatar-stage');
+  const statusEl = $('avatar-status');
+  try {
+    const head = await fetch('./models/myosuite/fullbody_muscles_skin.glb', { method: 'HEAD' });
+    if (!head.ok) {
+      statusEl.textContent = "Modelo 3D MyoSuite opcional não baixado. Rode 'npm run models:myosuite' em web_proto/.";
+      return;
+    }
+    avatar = new MyoSuiteViewer(stage);
+    const info = await avatar.load();
+    statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
+  } catch (err: unknown) {
+    statusEl.textContent = `Erro ao carregar MyoSuite: ${(err as Error).message}`;
+  }
+}
+
+const syncVis = () => {
+  avatar?.setVisibility({
+    skin: $<HTMLInputElement>('showSkin').checked,
+    muscles: $<HTMLInputElement>('showMuscles').checked,
+    bones: $<HTMLInputElement>('showBones').checked,
+  });
+};
+$('showSkin').addEventListener('change', syncVis);
+$('showMuscles').addEventListener('change', syncVis);
+$('showBones').addEventListener('change', syncVis);
+
+function playHeatmap(payload: MuscleDynamicsPayload): void {
+  if (!payload.frames?.length || !avatar) return;
+  if (heatmapTimer !== null) window.clearInterval(heatmapTimer);
+  let idx = 0;
+  const apply = () => {
+    const f = payload.frames[idx % payload.frames.length];
+    const colored = avatar?.applyMuscleHeatmap(f.activations) ?? 0;
+    const peakLoad = f.joint_loads_N
+      ? Object.entries(f.joint_loads_N).sort((a, b) => b[1] - a[1])[0]
+      : null;
+    $('avatar-status').textContent = `Mapa de calor (${payload.model}) · t=${f.time.toFixed(2)}s · ` +
+      `${colored} músculos ativos` + (peakLoad ? ` · carga pico ${peakLoad[0]}: ${peakLoad[1].toFixed(0)} N` : '');
+    idx += 1;
+  };
+  apply();
+  heatmapTimer = window.setInterval(apply, Math.max(33, Math.round(1000 / (payload.fps || 30))));
+}
+
+$('heatmapFile').addEventListener('change', async () => {
+  const file = $<HTMLInputElement>('heatmapFile').files?.[0];
+  if (!file) return;
+  playHeatmap(JSON.parse(await file.text()) as MuscleDynamicsPayload);
+});
+
+$('playSampleHeatmap').addEventListener('click', async () => {
+  const res = await fetch('./models/myosuite/sample_heatmap.json');
+  if (!res.ok) { $('avatar-status').textContent = 'sample_heatmap.json não encontrado (rode scripts/mujoco-muscle-dynamics.py).'; return; }
+  playHeatmap(await res.json() as MuscleDynamicsPayload);
+});
+
+void initAvatar();
