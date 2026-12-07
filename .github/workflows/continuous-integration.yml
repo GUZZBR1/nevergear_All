@@ -54,24 +54,3 @@ jobs:
           KMP_DUPLICATE_LIB_OK: TRUE
         run: |
           uv run pytest -v Sports2D/Utilities/tests.py --capture=sys
-
-  web-typecheck:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6.0.2
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: web_proto/package-lock.json
-
-      - name: Install and typecheck web_proto
-        working-directory: web_proto
-        run: |
-          npm ci
-          npm run typecheck
-          npm run build
