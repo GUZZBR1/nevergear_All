@@ -58,6 +58,9 @@ let rules: MotionRules | null = null;
 let stream: MediaStream | null = null;
 let running = false;
 let starting = false;
+/** Bumped on stop, start, reset and side change: a frame still in flight from an older epoch is dropped. */
+let sessionEpoch = 0;
+let flashTimer = 0;
 /** Side chosen in the selector; null keeps the config default (one side per person index). */
 let fixedSide: string | null = null;
 let fpsCount = 0, fpsSince = performance.now(), fps = 0;
@@ -232,7 +235,9 @@ function flash(text: string, color: string): void {
   el.textContent = text;
   el.style.color = color;
   el.style.opacity = '1';
-  window.setTimeout(() => { el.style.opacity = '0.6'; }, 1200);
+  // cancel the fade of the previous message, or it would dim this one before 1200 ms
+  window.clearTimeout(flashTimer);
+  flashTimer = window.setTimeout(() => { el.style.opacity = '0.6'; }, 1200);
 }
 
 function handleEvents(events: RuleEvent[]): void {
@@ -267,8 +272,14 @@ async function loop(): Promise<void> {
       cctx.drawImage(video, 0, 0, captureW, captureH);
       const rgba = cctx.getImageData(0, 0, captureW, captureH).data;
       const img: ImageBgr = { data: rgbaToBgr(rgba, captureW, captureH), width: captureW, height: captureH };
+      const epoch = sessionEpoch;
       const out = await provider.process(img, performance.now() / 1000);
       if (!running) return;
+      if (epoch !== sessionEpoch) {
+        // stale frame: reset, side change, stop or start happened during the await. Drop it, keep the loop.
+        window.requestAnimationFrame(() => { void loop(); });
+        return;
+      }
       const person = primaryPerson(out);
       draw(out, person);
       updatePanel(person);
@@ -361,6 +372,7 @@ async function start(): Promise<void> {
     fitCaptureToVideo(w, h);
     p.reset();
     rules = makeRules();
+    sessionEpoch++;
     running = true;
     setRunningUi(true);
     void loop();
@@ -374,6 +386,8 @@ async function start(): Promise<void> {
 
 function stop(): void {
   running = false;
+  sessionEpoch++;
+  primaryIdx = null;
   const activeStream = stream ?? (video.srcObject as MediaStream | null);
   activeStream?.getTracks().forEach((t) => t.stop());
   video.srcObject = null;
@@ -388,6 +402,7 @@ $('start').addEventListener('click', () => {
 });
 $('stop').addEventListener('click', stop);
 $('reset').addEventListener('click', () => {
+  sessionEpoch++;
   rules = makeRules();
   provider?.reset();
   primaryIdx = null;
@@ -396,6 +411,7 @@ $('reset').addEventListener('click', () => {
 });
 $('side').addEventListener('change', () => {
   fixedSide = $<HTMLSelectElement>('side').value;
+  sessionEpoch++;
   provider?.configure(sideOption());
   provider?.reset();
   primaryIdx = null;

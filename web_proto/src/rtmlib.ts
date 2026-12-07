@@ -240,9 +240,14 @@ export function prepareCrop(img: ImageBgr, bbox: Box): { chw: Float32Array; cent
   const scale: Point = rawScale[0] > rawScale[1] * aspect
     ? [rawScale[0], rawScale[0] / aspect]
     : [rawScale[1] * aspect, rawScale[1]];
+  const plane = POSE_INPUT_W * POSE_INPUT_H;
+  // zero-area (or non-finite) bbox: no crop to take, and warpMatrix would throw; return a zero tensor
+  // with center and a zero scale, so decodeSimcc collapses the keypoints onto the centre
+  if (!(scale[0] > 0 && scale[1] > 0) || !Number.isFinite(center[0]) || !Number.isFinite(center[1])) {
+    return { chw: new Float32Array(3 * plane), center, scale: [0, 0] };
+  }
   const M = warpMatrix(center, scale, POSE_INPUT_W, POSE_INPUT_H);
   const warped = warpAffineBilinear(img, M, POSE_INPUT_W, POSE_INPUT_H);
-  const plane = POSE_INPUT_W * POSE_INPUT_H;
   const chw = new Float32Array(3 * plane);
   for (let i = 0; i < plane; i++) {
     for (let c = 0; c < 3; c++) {
