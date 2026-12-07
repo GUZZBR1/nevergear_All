@@ -12,6 +12,7 @@ Pipeline per frame:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import pathlib
 import numpy as np
@@ -40,8 +41,13 @@ ANGLE_TO_JNT = {
 LOAD_BODIES = ["femur_r", "tibia_r", "humerus_r", "ulna_r", "femur_l", "tibia_l", "humerus_l", "ulna_l", "torso"]
 
 
-def main() -> None:
-    seq = json.loads(SEQ_PATH.read_text(encoding="utf-8"))
+def extract_persons(step: dict) -> list[dict]:
+    """Read persons from either nested step['result']['contract'] or top-level step['contract']."""
+    contract = step.get("result", {}).get("contract") or step.get("contract") or {}
+    return contract.get("persons", [])
+
+
+def solve_sequence(seq: dict) -> dict:
     fps = float(seq.get("fps", 30.0))
     dt = 1.0 / fps
 
@@ -60,17 +66,25 @@ def main() -> None:
 
     n_frames = len(seq["steps"])
     qpos_seq = np.tile(m.qpos0, (n_frames, 1))
+    applied_frames = 0
     for f_idx, step in enumerate(seq["steps"]):
-        persons = step.get("contract", {}).get("persons", [])
+        persons = extract_persons(step)
         if not persons:
             continue
         angles = persons[0].get("angles", {})
+        any_applied = False
         for s2d_name, (_, scale, offset) in ANGLE_TO_JNT.items():
             if s2d_name not in jnt_qadr:
                 continue
             val = angles.get(s2d_name)
             if isinstance(val, (int, float)) and np.isfinite(val):
                 qpos_seq[f_idx, jnt_qadr[s2d_name]] = (val + offset) * scale
+                any_applied = True
+        if any_applied:
+            applied_frames += 1
+
+    if applied_frames == 0:
+        raise ValueError("No pose angles found in sequence steps (checked step.result.contract and step.contract).")
 
     # Finite differences in tangent space (skip root freejoint 0..6, keep articulated joints)
     tracked_dofs = sorted(set(jnt_dadr.values()))
@@ -136,19 +150,63 @@ def main() -> None:
             "relative_torque_residual": round(torque_err, 5),
         })
 
-    payload = {
+    return {
         "model": "myofullbody (416 muscles, MuJoCo mj_inverse + static QP)",
         "fps": fps,
         "tracked_dofs": len(tracked_dofs),
+        "applied_frames": applied_frames,
         "mean_relative_torque_residual": round(float(np.mean(residuals)), 5),
         "frames": frames_out,
     }
+
+
+def run_self_test() -> None:
+    """Known-response test: synthetic elbow/shoulder/knee ramp using nested step.result.contract."""
+    steps = []
+    for i in range(6):
+        deg = i * 15.0
+        steps.append({
+            "result": {
+                "contract": {
+                    "persons": [{
+                        "angles": {
+                            "right shoulder": deg,
+                            "right elbow": deg * 1.2,
+                            "right knee": deg * 0.8,
+                        }
+                    }]
+                }
+            }
+        })
+    payload = solve_sequence({"fps": 30.0, "steps": steps})
+    assert payload["applied_frames"] == 6, f"expected 6 applied frames, got {payload['applied_frames']}"
+    assert len(payload["frames"]) == 6
+    a0 = payload["frames"][0]["activations"]
+    a5 = payload["frames"][5]["activations"]
+    assert a0 != a5, "expected muscle activations to change across ramp frames"
+    for f in payload["frames"]:
+        for val in f["activations"].values():
+            assert 0.0 <= val <= 1.0, f"activation out of [0, 1]: {val}"
+    print(f"PASS mujoco-muscle-dynamics self-test (6 frames, frame0={len(a0)} active, frame5={len(a5)} active)")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--self-test", action="store_true", help="Run known-response synthetic test")
+    args = parser.parse_args()
+    if args.self_test:
+        run_self_test()
+        return
+
+    seq = json.loads(SEQ_PATH.read_text(encoding="utf-8"))
+    payload = solve_sequence(seq)
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(
-        f"Solved {n_frames} frames ({len(tracked_dofs)} tracked DOFs, {m.nu} muscles) -> {OUT_PATH} "
-        f"| mean rel torque residual: {np.mean(residuals):.4f} "
-        f"| active muscles frame 0: {len(frames_out[0]['activations'])}"
+        f"Solved {len(payload['frames'])} frames ({payload['applied_frames']} with poses, "
+        f"{payload['tracked_dofs']} tracked DOFs) -> {OUT_PATH} "
+        f"| mean rel torque residual: {payload['mean_relative_torque_residual']:.4f} "
+        f"| active muscles frame 0: {len(payload['frames'][0]['activations'])}"
     )
 
 
