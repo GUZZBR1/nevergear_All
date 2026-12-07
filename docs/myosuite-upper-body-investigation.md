@@ -22,15 +22,15 @@ Estrutura medida no chunk JSON do `fullbody_muscles_skin.glb`:
 
 ---
 
-## 2. Modelos musculoesqueléticos de membros superiores (boxe e tênis)
+## 2. Modelos musculoesqueléticos de membros superiores (corpo inteiro)
 
-O modelo padrão do OpenCap (`LaiUhlrich2022.osim`) tem 80 músculos nos membros inferiores, mas aciona ombro/cotovelo/lombar apenas com **atuadores de torque ideal** (sem músculos de membros superiores). Abaixo os principais projetos investigados para suprir membros superiores:
+O modelo padrão do OpenCap (`LaiUhlrich2022.osim`) tem 80 músculos nos membros inferiores, mas aciona ombro/cotovelo/lombar apenas com **atuadores de torque ideal** (sem músculos de membros superiores). Abaixo os principais projetos investigados para cobrir movimentos de corpo inteiro e membros superiores:
 
-| Projeto / Modelo | Escopo | Músculos / DoFs | Licença | Prós e Limitações para Boxe/Tênis |
+| Projeto / Modelo | Escopo | Músculos / DoFs | Licença | Prós e Limitações |
 |---|---|---|---|---|
-| **MyoSim / MyoSuite (`MyoArm` + `MyoFullBody`)** (`MyoHub/myo_sim`, `MyoHub/myosuite`) | Braço completo (clavícula à mão) e corpo inteiro | `MyoArm`: 63 músculos, 38 DoFs; `MyoFullBody`: 416 músculos, 123 DoFs | Apache 2.0 (código/modelos MyoSuite) + CC BY 4.0 (assets visuais) | **Melhor alinhamento com nossa stack.** Já usa o mesmo esqueleto do `fullbody_muscles_skin.glb`, roda em MuJoCo (muito mais rápido que OpenSim) e já foi usado em tarefas esportivas (ex: tênis de mesa no MyoChallenge). |
-| **OpenCap ISB Shoulder** (`opencap-core`) | Corpo inteiro com complexo do ombro ISB | Ombro 6 DoFs + corpo escapulotorácico; acionamento padrão ainda focado em torque | Apache 2.0 (`opencap-core` / `opencap-processing`) | Recomendado pelo próprio OpenCap para arremesso/tênis por melhorar a cinemática escapulotorácica, mas não traz músculos de membros superiores prontos no pipeline `OpenSimAD` padrão. |
-| **Thoracoscapular Shoulder Model** (Seth et al., 2019 — SimTK `thoracoscapular`) | Ombro e cintura escapular | Articulação escapulotorácica fisiológica + músculos escapulares/glenoumerais (trapézio, serrátil anterior, deltoide, manguito rotador) | Open-source acadêmico (checar termos no pacote SimTK antes de uso comercial) | Referência ouro em OpenSim para movimentos acima da cabeça (saque no tênis, golpes altos no boxe) porque não acopla artificialmente a escápula ao úmero. Exige integração com tronco/membros inferiores para cadeia cinética completa. |
+| **MyoSim / MyoSuite (`MyoArm` + `MyoFullBody`)** (`MyoHub/myo_sim`, `MyoHub/myosuite`) | Braço completo (clavícula à mão) e corpo inteiro | `MyoArm`: 63 músculos, 38 DoFs; `MyoFullBody`: 416 músculos, 123 DoFs | Apache 2.0 (código/modelos MyoSuite) + CC BY 4.0 (assets visuais) | **Melhor alinhamento com nossa stack.** Já usa o mesmo esqueleto do `fullbody_muscles_skin.glb`, roda em MuJoCo (muito mais rápido que OpenSim) e cobre qualquer movimento de corpo inteiro. |
+| **OpenCap ISB Shoulder** (`opencap-core`) | Corpo inteiro com complexo do ombro ISB | Ombro 6 DoFs + corpo escapulotorácico; acionamento padrão ainda focado em torque | Apache 2.0 (`opencap-core` / `opencap-processing`) | Melhora a cinemática escapulotorácica em movimentos amplos de ombro, mas não traz músculos de membros superiores prontos no pipeline `OpenSimAD` padrão. |
+| **Thoracoscapular Shoulder Model** (Seth et al., 2019 — SimTK `thoracoscapular`) | Ombro e cintura escapular | Articulação escapulotorácica fisiológica + músculos escapulares/glenoumerais (trapézio, serrátil anterior, deltoide, manguito rotador) | Open-source acadêmico (checar termos no pacote SimTK antes de uso comercial) | Referência em OpenSim para movimentos acima da cabeça porque não acopla artificialmente a escápula ao úmero. Exige integração com tronco/membros inferiores para cadeia cinética completa. |
 | **MoBL-ARMS** (Saul et al., 2015 / Holzbaur — SimTK, `CEINMS-RT/UpperLimbModel`) | Clavícula, escápula, ombro, cotovelo, antebraço e punho | ~50 unidades musculotendíneas (Hill-type), 15 DoFs | **Não-comercial** (BSD 3-Clause com cláusula non-commercial na distribuição SimTK) | Muito validado e base original de vários modelos derivados (inclusive parte do `MyoArm`), mas a **restrição não-comercial** bloqueia uso direto em produto comercial sem licença separada, e usa ritmo escapular acoplado por padrão. |
 | **MyoConverter** (`MyoHub/myoconverter`) | Pipeline de conversão OpenSim 4.x (`.osim`) → MuJoCo (`.xml`) | Converte geometria, wrapping e parâmetros musculares | Apache 2.0 | Ponte prática caso precisemos trazer um modelo OpenSim validado (ex: Seth 2019) para o ecossistema MuJoCo/MyoSuite. |
 
@@ -43,7 +43,7 @@ Verificado diretamente via API do GitHub:
 
 ### Por que vence as alternativas
 1. **Licença comercialmente segura:** sem cláusula non-commercial (diferente do `MoBL-ARMS` no SimTK e do `OpenCap Monocular`).
-2. **Cadeia cinética completa para boxe e tênis:** `MyoFullBody` (416 músculos, 123 DoFs) e `MyoBimanualArm` (126 músculos) cobrem pernas + tronco + ombro + braço no mesmo modelo.
+2. **Cadeia cinética completa (qualquer movimento humano):** `MyoFullBody` (416 músculos, 123 DoFs) e `MyoBimanualArm` (126 músculos) cobrem pernas + tronco + ombro + braço no mesmo modelo.
 3. **Alinhamento 1:1 com o visual:** `fullbody_muscles_skin.glb` e as malhas ósseas de `myo_sim/models/meshes` compartilham os mesmos 62 joints do `myoMimicFullbody-v0`.
 
 ### A pegadinha arquitetural (MuJoCo vs OpenSim)
@@ -77,7 +77,7 @@ Leitura: o detector do MediaPipe falha em crops apertados em contraluz (0/12), e
 ## 5. Próximos passos
 
 1. **Visualização imediata (Three.js):** começar pelo `fullbody_atlas_light.glb` (10,4 MB) ou `fullbody_muscles_skin.glb` (27,9 MB), já prontos em `web/models/myosuite/`, mapeando os 62 joints do rig.
-2. **Dinâmica de membros superiores (boxe e tênis):**
+2. **Dinâmica de corpo inteiro e membros superiores:**
    - **Caminho principal (comercialmente seguro e alinhado ao GLB):** usar **`MyoFullBody` / `MyoArm` (MyoSuite/MuJoCo)** para simulação muscular offline ou via servidor, evitando o bloqueio de licença do `MoBL-ARMS` e a falta de músculos superiores no `LaiUhlrich2022.osim`.
    - **Caminho OpenSim/OpenCap:** usar o modelo **ISB Shoulder** do OpenCap para cinemática 3D do ombro e, se precisar de forças musculares no OpenSim, avaliar o **Thoracoscapular Shoulder (Seth 2019)** (verificando licença antes de uso comercial).
 3. **Lacuna mantida:** qualquer estimativa de força muscular exige primeiro **cinemática 3D** (hoje o NeverGear produz 2D) e validação contra referência (EMG ou simulação validada).
