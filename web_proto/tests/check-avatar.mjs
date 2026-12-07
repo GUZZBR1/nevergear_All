@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outFile = path.join(root, 'tests/.build/avatar.mjs');
 mkdirSync(path.dirname(outFile), { recursive: true });
 execFileSync('npx', ['esbuild', path.join(root, 'src/avatar.ts'), '--bundle', '--format=esm', '--platform=node', '--external:three', `--outfile=${outFile}`]);
-const { anglesToJointRotations, activationToColor, matchMuscleMeshes } = await import(pathToFileURL(outFile).href);
+const { anglesToJointRotations, activationToColor, matchMuscleMeshes, classifyMuscleRegion } = await import(pathToFileURL(outFile).href);
 
 // 1. anglesToJointRotations
 const rots = anglesToJointRotations({
@@ -70,6 +70,11 @@ assert.deepEqual(matchMuscleMeshes('DELT1', loaderMeshNames), ['Acromial part of
 assert.deepEqual(matchMuscleMeshes('DELT1_l', loaderMeshNames), ['Acromial part of left deltoid [FJ1467M]']);
 assert.deepEqual(matchMuscleMeshes('BIClong', loaderMeshNames), ['Long head of right biceps brachii [FJ1482]']);
 assert.deepEqual(matchMuscleMeshes('BIClong_l', loaderMeshNames), ['Long head of left biceps brachii [FJ1482M]']);
+
+// 3b. classifyMuscleRegion
+assert.equal(classifyMuscleRegion('Acromial part of right deltoid [FJ1467]'), 'upper');
+assert.equal(classifyMuscleRegion('Right rectus femoris [FJ1500]'), 'lower');
+assert.equal(classifyMuscleRegion('Right external oblique [FJ1501]'), 'core');
 
 // 4. matchMuscleMeshes against real GLB mesh names (if downloaded)
 const glbPath = path.join(root, 'browser/models/myosuite/fullbody_muscles_skin.glb');
