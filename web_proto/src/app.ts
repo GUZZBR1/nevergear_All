@@ -274,7 +274,20 @@ async function loop(token: number): Promise<void> {
   if (!running || token !== loopToken || !provider || !rules) return;
   try {
     if (video.readyState >= 2) {
-      cctx.drawImage(video, 0, 0, captureW, captureH);
+      // Preserve source camera aspect ratio via center-crop so 16:9 streams are not stretched into 4:3
+      const vw = video.videoWidth || captureW;
+      const vh = video.videoHeight || captureH;
+      const targetAspect = captureW / captureH;
+      const srcAspect = vw / vh;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (srcAspect > targetAspect) {
+        sw = Math.round(vh * targetAspect);
+        sx = Math.round((vw - sw) / 2);
+      } else if (srcAspect < targetAspect) {
+        sh = Math.round(vw / targetAspect);
+        sy = Math.round((vh - sh) / 2);
+      }
+      cctx.drawImage(video, sx, sy, sw, sh, 0, 0, captureW, captureH);
       const rgba = cctx.getImageData(0, 0, captureW, captureH).data;
       const img: ImageBgr = { data: rgbaToBgr(rgba, captureW, captureH), width: captureW, height: captureH };
       const epoch = sessionEpoch;
@@ -455,8 +468,13 @@ $('repHigh').addEventListener('change', () => { sessionEpoch++; rules = makeRule
 async function initAvatar(): Promise<void> {
   const stage = $('avatar-stage');
   const statusEl = $('avatar-status');
-  avatar = new MyoSuiteViewer(stage);
   try {
+    const head = await fetch('./models/myosuite/fullbody_muscles_skin.glb', { method: 'HEAD' });
+    if (!head.ok) {
+      statusEl.textContent = "Modelo 3D MyoSuite opcional não baixado. Rode 'npm run models:myosuite' em web_proto/.";
+      return;
+    }
+    avatar = new MyoSuiteViewer(stage);
     const info = await avatar.load();
     statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
   } catch (err: unknown) {
