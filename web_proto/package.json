@@ -1,0 +1,22 @@
+{
+  "name": "sports2d-browser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sports2D pose and angles running fully in the browser (onnxruntime-web). Build with npm run build.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "esbuild src/app.ts --bundle --format=esm --target=es2020 --outfile=browser/app.js --sourcemap && node scripts/copy-ort.mjs",
+    "test": "node tests/check-oneeuro.mjs && node tests/check-rules.mjs && node tests/check-angles.mjs && node tests/check-detector-pose.mjs && node tests/check-pipeline.mjs",
+    "e2e": "node tests/e2e-browser.mjs"
+  },
+  "license": "BSD-3-Clause",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "onnxruntime-node": "^1.31.1",
+    "onnxruntime-web": "^1.31.1",
+    "typescript": "^7.0.2"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

@@ -1,0 +1,24 @@
+**/__pycache__/
+**/build/
+*.pyc
+logs.txt*
+**/*.log
+*.egg-info/
+dist/
+demo_Sports2D/**
+**/Demo/*.jpg
+
+Content/website/index.html
+Content/website/v/
+# local virtualenv (uv)
+.venv/
+
+# web_proto: dependencies, generated data, and large model/runtime files (see web_proto/README.md)
+web_proto/node_modules/
+web_proto/browser/models/
+web_proto/browser/ort/
+web_proto/browser/app.js
+web_proto/browser/app.js.map
+web_proto/browser/data/
+web_proto/tests/fixtures/
+web_proto/tests/.build/

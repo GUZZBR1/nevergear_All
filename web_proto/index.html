@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sports2D: tempo real (protótipo)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  #stage { position: relative; width: 640px; max-width: 100%; aspect-ratio: 4 / 3; background: #000; }
+  #stage video, #stage canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  #stage video { object-fit: fill; }
+  aside { min-width: 320px; flex: 1; }
+  button { font-size: 15px; padding: 8px 14px; margin-right: 8px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  th, td { padding: 4px 8px; border-bottom: 1px solid #333; text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  .muted { color: #888; font-size: 13px; }
+  #status { margin: 8px 0; font-size: 14px; }
+  #rules { margin-top: 16px; border-top: 1px solid #333; padding-top: 8px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div>
+  <div id="stage">
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay" width="640" height="480"></canvas>
+  </div>
+  <p>
+    <button id="start">Iniciar câmera</button>
+    <button id="stop">Parar</button>
+    <button id="reset">Zerar ADM</button>
+  </p>
+  <div id="status" class="muted">Parado.</div>
+</div>
+
+<aside>
+  <h3>Ângulos articulares (pessoa 1)</h3>
+  <table>
+    <thead><tr><th>Articulação</th><th>D</th><th>E</th><th>ADM min–máx (D / E)</th></tr></thead>
+    <tbody id="angles"><tr><td colspan="4" class="muted">Aguardando dados...</td></tr></tbody>
+  </table>
+  <p class="muted">Ângulos da convenção do Sports2D (ver README). D = direita, E = esquerda, do ponto de vista da pessoa.</p>
+
+  <div id="rules">
+    <strong>Regras de fisioterapia</strong>
+    <div class="muted">Ponto de extensão: a classe <code>MotionRules</code> recebe os ângulos de cada quadro.
+      Já calcula ADM mínimo e máximo. Contagem de repetições e alertas de postura ainda não implementados.</div>
+    <div id="events" class="muted"></div>
+  </div>
+</aside>
+
+<script>
+'use strict';
+
+// Contract: the object received in each "frame" message is defined by Sports2D/realtime.py (CONTRACT_VERSION).
+// For the browser-only version (Etapa 2), replace connect() and sendLoop() with local inference that
+// produces the same objects. The drawing and panel code below stays unchanged.
+
+const CAPTURE_W = 640, CAPTURE_H = 480; // frame size sent to the server (keypoints come back in this frame)
+const JPEG_QUALITY = 0.7;
+const JOINT_LABEL = { ankle: 'Tornozelo', knee: 'Joelho', hip: 'Quadril', shoulder: 'Ombro', elbow: 'Cotovelo', wrist: 'Punho' };
+const SIDE_PREFIX = { right: 'R', left: 'L' };
+
+const video = document.getElementById('video');
+const overlay = document.getElementById('overlay');
+const ctx = overlay.getContext('2d');
+const capture = document.createElement('canvas');
+capture.width = CAPTURE_W; capture.height = CAPTURE_H;
+const captureCtx = capture.getContext('2d');
+const statusEl = document.getElementById('status');
+const anglesEl = document.getElementById('angles');
+const eventsEl = document.getElementById('events');
+
+let ws = null;          // WebSocket to /ws
+let meta = null;        // {keypoint_names, edges, angle_names}, sent once by the server
+let pending = false;    // true while waiting for the reply to the last frame (backpressure)
+let stream = null;
+let framesReceived = 0, fpsSince = performance.now(), fps = 0;
+let lastProcessingMs = null;
+
+// Clinical rules hook. Receives the angles of each frame and returns the events to show.
+class MotionRules {
+  constructor() { this.reset(); }
+  reset() { this.rom = {}; }
+  update(angles) {
+    // ADM: min and max of each angle over the session.
+    for (const [name, value] of Object.entries(angles)) {
+      if (value === null) continue;
+      const r = this.rom[name] ??= { min: value, max: value };
+      r.min = Math.min(r.min, value);
+      r.max = Math.max(r.max, value);
+    }
+    // TODO: repetition counting (state machine), posture alerts.
+    return [];
+  }
+}
+const rules = new MotionRules();
+
+function setStatus(text) { statusEl.textContent = text; }
+
+function scoreColor(s) {
+  if (s === null) return '#777';
+  return s >= 0.7 ? '#2ecc71' : s >= 0.5 ? '#f1c40f' : '#e74c3c';
+}
+
+function draw(msg) {
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  if (!meta) return;
+  msg.persons.forEach((person, pi) => {
+    const lineColor = pi === 0 ? '#3498db' : '#e67e22';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = lineColor;
+    for (const [a, b] of meta.edges) {
+      const A = person.keypoints[a], B = person.keypoints[b];
+      if (!A || !B || person.scores[a] === null || person.scores[b] === null) continue;
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+    }
+    person.keypoints.forEach((P, k) => {
+      if (!P) return;
+      ctx.beginPath(); ctx.arc(P[0], P[1], 3, 0, 2 * Math.PI);
+      ctx.fillStyle = scoreColor(person.scores[k]); ctx.fill();
+    });
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillStyle = '#fff';
+    for (const [name, value] of Object.entries(person.angles)) {
+      if (value === null) continue;
+      const [side, joint] = name.split(' ');
+      const vertex = meta.keypoint_names.indexOf((SIDE_PREFIX[side] || '') + JOINT_LABEL_EN(joint));
+      const P = person.keypoints[vertex];
+      if (!P) continue;
+      ctx.fillText(`${value.toFixed(0)}°`, P[0] + 8, P[1] - 8);
+    }
+  });
+}
+
+// English keypoint suffix for each joint (keypoint names come from the skeleton: RKnee, LElbow, ...).
+function JOINT_LABEL_EN(joint) {
+  return { ankle: 'Ankle', knee: 'Knee', hip: 'Hip', shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist' }[joint] || '';
+}
+
+function updatePanel(person) {
+  if (!meta || !person) return;
+  const joints = Object.keys(JOINT_LABEL);
+  const fmt = (v) => (v === null || v === undefined ? '–' : v.toFixed(1) + '°');
+  const rom = (name) => {
+    const r = rules.rom[name];
+    return r ? `${r.min.toFixed(0)}–${r.max.toFixed(0)}°` : '–';
+  };
+  const rows = joints.map((joint) => {
+    const dName = `right ${joint}`, eName = `left ${joint}`;
+    if (!(dName in person.angles) && !(eName in person.angles)) return '';
+    return `<tr><td>${JOINT_LABEL[joint]}</td>` +
+      `<td>${fmt(person.angles[dName])}</td><td>${fmt(person.angles[eName])}</td>` +
+      `<td>${rom(dName)} / ${rom(eName)}</td></tr>`;
+  });
+  anglesEl.innerHTML = rows.join('') || '<tr><td colspan="4" class="muted">Sem ângulos</td></tr>';
+}
+
+function onFrame(msg) {
+  pending = false;
+  framesReceived += 1;
+  lastProcessingMs = msg.processing_ms;
+  const person = msg.persons[0];
+  if (person) {
+    const events = rules.update(person.angles);
+    if (events.length) eventsEl.textContent = events.join(' · ');
+  }
+  draw(msg);
+  updatePanel(person);
+  const now = performance.now();
+  if (now - fpsSince >= 1000) {
+    fps = framesReceived * 1000 / (now - fpsSince);
+    framesReceived = 0; fpsSince = now;
+  }
+  const side = person ? person.visible_side : '–';
+  setStatus(`Pessoas: ${msg.persons.length} · lado visível: ${side} · servidor: ${lastProcessingMs} ms · ${fps.toFixed(1)} quadros/s`);
+}
+
+function connect() {
+  const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${scheme}://${location.host}/ws`);
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.type === 'meta') { meta = msg; setStatus('Conectado. Aguardando quadros...'); }
+    else if (msg.type === 'frame') onFrame(msg);
+    else if (msg.type === 'error') { pending = false; setStatus(`Erro no servidor: ${msg.message}`); }
+  };
+  ws.onclose = () => { pending = false; setStatus('Conexão encerrada.'); };
+}
+
+// Sends at most one frame at a time: the next one goes only after the reply (no queue build-up).
+function sendLoop() {
+  if (ws && ws.readyState === WebSocket.OPEN && !pending && video.readyState >= 2) {
+    pending = true;
+    captureCtx.drawImage(video, 0, 0, CAPTURE_W, CAPTURE_H);
+    capture.toBlob((blob) => {
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(blob);
+      else pending = false;
+    }, 'image/jpeg', JPEG_QUALITY);
+  }
+  if (stream) requestAnimationFrame(sendLoop);
+}
+
+async function start() {
+  if (stream) return;
+  stream = await navigator.mediaDevices.getUserMedia({ video: { width: CAPTURE_W, height: CAPTURE_H }, audio: false });
+  video.srcObject = stream;
+  await video.play();
+  connect();
+  requestAnimationFrame(sendLoop);
+}
+
+function stop() {
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  if (ws) { ws.close(); ws = null; }
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  setStatus('Parado.');
+}
+
+document.getElementById('start').onclick = () => start().catch((e) => setStatus(`Erro na câmera: ${e.message}`));
+document.getElementById('stop').onclick = stop;
+document.getElementById('reset').onclick = () => { rules.reset(); };
+</script>
+</body>
+</html>

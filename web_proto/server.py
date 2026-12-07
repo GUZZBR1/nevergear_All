@@ -1,0 +1,92 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+'''
+    Real-time web prototype: the browser sends webcam frames (JPEG) over a WebSocket,
+    the server returns the keypoints, angles and visible side as JSON (no image back).
+
+    Run from the repository root:
+        .venv/bin/uvicorn web_proto.server:app --host 127.0.0.1 --port 8000
+    Then open http://localhost:8000 in the browser.
+
+    Protocol (/ws):
+    - server -> client, once after connecting: {"type": "meta", ...} (see Sports2D/realtime.py meta)
+    - client -> server: one binary message per frame (JPEG bytes)
+    - server -> client, one per frame received: {"type": "frame", ...} or {"type": "error", "message": ...}
+    The client sends the next frame only after receiving the reply (backpressure).
+'''
+
+import asyncio
+import json
+import logging
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import cv2
+import numpy as np
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from Sports2D.realtime import FrameSession, default_config, get_engine, meta, process_frame
+
+
+HERE = Path(__file__).resolve().parent
+CONFIG = default_config()
+# One worker: the pose tracker is stateful and must not run two frames at once.
+EXECUTOR = ThreadPoolExecutor(max_workers=1)
+logging.basicConfig(level=logging.INFO)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    # Load the models before accepting clients, so the first frame is not slow.
+    loop = asyncio.get_running_loop()
+    await loop.run_in_executor(EXECUTOR, get_engine, CONFIG)
+    logging.info('Pose model loaded. Ready.')
+    yield
+    EXECUTOR.shutdown(wait=False)
+
+
+app = FastAPI(title='Sports2D realtime prototype', lifespan=lifespan)
+# Browser-only version (onnxruntime-web): static files, no inference on the server
+app.mount('/browser', StaticFiles(directory=HERE / 'browser', html=True), name='browser')
+
+
+@app.middleware('http')
+async def cross_origin_isolation(request, call_next):
+    # Lets the browser use SharedArrayBuffer (multi-threaded WASM) for the /browser app
+    response = await call_next(request)
+    if request.url.path.startswith('/browser'):
+        response.headers['Cross-Origin-Opener-Policy'] = 'same-origin'
+        response.headers['Cross-Origin-Embedder-Policy'] = 'require-corp'
+    return response
+
+
+@app.get('/')
+def index():
+    return FileResponse(HERE / 'index.html')
+
+
+@app.websocket('/ws')
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    loop = asyncio.get_running_loop()
+    session = FrameSession() # tracking and smoothing state of this client only
+    try:
+        await websocket.send_text(json.dumps({'type': 'meta', **meta(CONFIG)}))
+        while True:
+            data = await websocket.receive_bytes()
+            frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+            if frame is None:
+                await websocket.send_text(json.dumps({'type': 'error', 'message': 'frame could not be decoded'}))
+                continue
+            try:
+                result = await loop.run_in_executor(EXECUTOR, lambda: process_frame(frame, CONFIG, session))
+            except Exception as error:
+                logging.exception('Frame processing failed.')
+                await websocket.send_text(json.dumps({'type': 'error', 'message': str(error)}))
+                continue
+            await websocket.send_text(json.dumps({'type': 'frame', **result}))
+    except WebSocketDisconnect:
+        logging.info('Client disconnected.')

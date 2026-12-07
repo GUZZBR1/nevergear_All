@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sports2D: tempo real no navegador</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  #stage { position: relative; width: 640px; max-width: 100%; aspect-ratio: 4 / 3; background: #000; }
+  #stage video, #stage canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  #stage video { object-fit: fill; }
+  aside { min-width: 340px; flex: 1; }
+  button, select, input { font-size: 14px; padding: 6px 10px; margin-right: 6px; }
+  button { cursor: pointer; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  th, td { padding: 4px 8px; border-bottom: 1px solid #333; text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  .muted { color: #888; font-size: 13px; }
+  #status { margin: 8px 0; font-size: 14px; }
+  #rules { margin-top: 16px; border-top: 1px solid #333; padding-top: 8px; font-size: 14px; }
+  #events { min-height: 1.4em; font-weight: 600; transition: opacity 0.4s; }
+  .big { font-size: 28px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div>
+  <div id="stage">
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay" width="640" height="480"></canvas>
+  </div>
+  <p>
+    <button id="start">Iniciar câmera</button>
+    <button id="stop" disabled>Parar</button>
+    <button id="reset">Zerar ADM e repetições</button>
+  </p>
+  <div id="status" class="muted">Parado. Os modelos (~20 MB) são baixados na primeira vez.</div>
+</div>
+
+<aside>
+  <h3>Ângulos articulares (pessoa 1)</h3>
+  <table>
+    <thead><tr><th>Articulação</th><th>D</th><th>E</th><th>ADM min–máx (D / E)</th><th>Simetria</th></tr></thead>
+    <tbody id="angles"><tr><td colspan="5" class="muted">Aguardando dados...</td></tr></tbody>
+  </table>
+  <p class="muted">Convenção do Sports2D. D = direita, E = esquerda, do ponto de vista da pessoa. Simetria = menor/maior valor entre D e E.</p>
+
+  <div id="rules">
+    <strong>Regras de fisioterapia</strong>
+    <p>
+      Ângulo: <select id="repAngle"></select>
+      Flexão (≤): <input id="repLow" type="number" value="90" style="width:4em">
+      Extensão (≥): <input id="repHigh" type="number" value="160" style="width:4em">
+    </p>
+    <p class="muted">Para ADM e repetições, fixe o lado visível (o modo auto inverte a convenção de sinal quando o movimento muda de sentido).</p>
+    <p>Lado visível: <select id="side"><option value="auto">auto</option><option value="right">right</option><option value="left">left</option><option value="front">front</option><option value="back">back</option></select></p>
+    <p>Repetições: <span id="reps" class="big">0</span></p>
+    <div id="events" class="muted"></div>
+  </div>
+</aside>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=45", "setuptools-scm"] # PEP 508 specs
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sports2d"
+version = "0.1.0"
+authors = [
+    {name = "Gustavo Moreira", email = "GUZZBR1@users.noreply.github.com"},
+]
+maintainers = [
+    {name = "Gustavo Moreira", email = "GUZZBR1@users.noreply.github.com"},
+]
+description = "2D human pose, joint angles, and browser-based physiotherapy movement analysis."
+readme = "README.md"
+requires-python = ">=3.11"
+keywords = ["markerless", "kinematics", "OpenPose", "Mocap", "biomechanics", "sports coaching", "pose estimation", "joint angles", "sports analytics", "kinovea"]
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Healthcare Industry",
+    "Intended Audience :: Education",
+    # "License :: OSI Approved :: BSD-3-Clause",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+urls = {Homepage = "https://github.com/GUZZBR1/nevergear_All", "Bug Tracker" = "https://github.com/GUZZBR1/nevergear_All/issues"}
+dependencies = [
+    # "Pose2Sim @ git+https://github.com/perfanalytics/Pose2Sim.git@c6db0ca3c620a7543c5f7960c95309dad87d4e6c"
+    # "Pose2Sim @ git+https://github.com/perfanalytics/Pose2Sim.git@main"
+    "Pose2Sim>=0.10.50",
+]
+
+[project.optional-dependencies]
+gui = ["PySide6"]
+web = ["fastapi", "uvicorn[standard]"] # real-time web prototype in web_proto/, install with uv pip install -e .[web]
+
+[tool.setuptools]
+packages = {find = {}}
+
+[tool.setuptools.package-data]
+"*" = ["Demo/**/*", "Demo/**/**/*"]
+
+[project.scripts]
+sports2d = "Sports2D.Sports2D:main"
+tests_sports2d = "Sports2D.Utilities.tests:test_workflow"
