@@ -4,7 +4,8 @@
  * back, so inference never blocks the page or the canvas. Built to browser/worker.js by `npm run build`.
  */
 
-import * as ort from 'onnxruntime-web';
+// the /webgpu entry registers the WebGPU execution provider; the default entry only has WASM
+import * as ort from 'onnxruntime-web/webgpu';
 import { BrowserConfig, FrameOut, FrameSession, PoseEngine } from './engine';
 import { ImageBgr, RuntimeLike, SessionLike } from './rtmlib';
 import { WorkerRequest, WorkerResponse } from './provider';
@@ -23,9 +24,25 @@ async function pickProviders(): Promise<Array<'webgpu' | 'wasm'>> {
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
   if (!gpu) return ['wasm'];
   try {
-    return (await gpu.requestAdapter()) ? ['webgpu', 'wasm'] : ['wasm'];
+    return (await gpu.requestAdapter()) ? ['webgpu'] : ['wasm'];
   } catch {
     return ['wasm'];
+  }
+}
+
+async function createSessions(cfg: BrowserConfig, base: URL, providers: Array<'webgpu' | 'wasm'>): Promise<{ detectorSession: SessionLike; poseSession: SessionLike }> {
+  const create = (file: string) => ort.InferenceSession.create(new URL(file, base).href, { executionProviders: providers });
+  const detectorSession = await create(cfg.models.detector.file);
+  try {
+    const poseSession = await create(cfg.models.pose.file);
+    return {
+      detectorSession: detectorSession as unknown as SessionLike,
+      poseSession: poseSession as unknown as SessionLike,
+    };
+  } catch (err) {
+    // do not keep the detector on the GPU when the pose session fails: the caller may retry on WASM
+    await detectorSession.release();
+    throw err;
   }
 }
 
@@ -35,14 +52,21 @@ async function loadModels(cfg: BrowserConfig): Promise<{ rt: RuntimeLike; detect
   ort.env.wasm.wasmPaths = new URL('./ort/', base).href;
   // threads need cross-origin isolation (COOP/COEP headers, set by web_proto/server.py for /browser)
   ort.env.wasm.numThreads = crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
-  const providers = await pickProviders();
-  const create = (file: string) => ort.InferenceSession.create(new URL(file, base).href, { executionProviders: providers });
-  const detectorSession = await create(cfg.models.detector.file);
-  const poseSession = await create(cfg.models.pose.file);
+  let providers = await pickProviders();
+  let sessions: { detectorSession: SessionLike; poseSession: SessionLike };
+  try {
+    sessions = await createSessions(cfg, base, providers);
+  } catch (err) {
+    // a WebGPU adapter can exist and still fail to build a session (driver, shader, memory): retry on WASM
+    // so Start never stalls. A failure on WASM is final.
+    if (providers[0] !== 'webgpu') throw err;
+    providers = ['wasm'];
+    sessions = await createSessions(cfg, base, providers);
+  }
   return {
     rt: ort as unknown as RuntimeLike,
-    detectorSession: detectorSession as unknown as SessionLike,
-    poseSession: poseSession as unknown as SessionLike,
+    detectorSession: sessions.detectorSession,
+    poseSession: sessions.poseSession,
     backend: `${providers[0]}, ${ort.env.wasm.numThreads} thread(s)`,
   };
 }
