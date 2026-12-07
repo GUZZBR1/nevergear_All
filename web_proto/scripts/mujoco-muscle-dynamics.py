@@ -76,8 +76,6 @@ def solve_sequence(seq: dict) -> dict:
             jnt_dadr[s2d_name] = int(m.jnt_dofadr[jid])
 
     act_names = [mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_ACTUATOR, i) for i in range(m.nu)]
-    # Peak isometric force from MuJoCo muscle gainprm[2] (fallback 500 N if unspecified)
-    f_max = np.array([m.actuator_gainprm[i, 2] if m.actuator_gainprm[i, 2] > 1.0 else 500.0 for i in range(m.nu)])
 
     n_frames = len(seq["steps"])
     qpos_seq = np.tile(m.qpos0, (n_frames, 1))
@@ -141,8 +139,31 @@ def solve_sequence(seq: dict) -> dict:
             d.moment_rowadr,
             d.moment_colind,
         )
-        A = (moment[:, tracked_dofs].T) * f_max[None, :]
-        tau = d.qfrc_inverse[tracked_dofs]
+        # Signed, length/velocity-dependent muscle gains and passive muscle bias:
+        # MuJoCo muscle force is gain * act + bias (gain < 0 since muscles pull),
+        # so J^T * (gain * act + bias) = tau_inverse => (J^T * gain) * act = tau_inverse - J^T * bias.
+        gain = np.array([
+            mujoco.mju_muscleGain(
+                d.actuator_length[i],
+                d.actuator_velocity[i],
+                m.actuator_lengthrange[i],
+                m.actuator_acc0[i],
+                m.actuator_gainprm[i, :9],
+            )
+            for i in range(m.nu)
+        ])
+        bias = np.array([
+            mujoco.mju_muscleBias(
+                d.actuator_length[i],
+                m.actuator_lengthrange[i],
+                m.actuator_acc0[i],
+                m.actuator_biasprm[i, :9],
+            )
+            for i in range(m.nu)
+        ])
+        moment_tracked = moment[:, tracked_dofs].T  # (ndof, nu)
+        A = moment_tracked * gain[None, :]
+        tau = d.qfrc_inverse[tracked_dofs] - moment_tracked @ bias
 
         # Regularized bounded least-squares: min ||A a - tau||^2 + reg ||a||^2, 0 <= a <= 1
         A_aug = np.vstack([A, reg_mat])
