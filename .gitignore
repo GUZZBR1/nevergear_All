@@ -17,13 +17,11 @@ Content/website/v/
 web_proto/node_modules/
 web_proto/browser/models/
 web_proto/browser/ort/
-web_proto/browser/app.js
-web_proto/browser/app.js.map
+web_proto/browser/*.js
+web_proto/browser/*.js.map
 web_proto/browser/data/
 web_proto/tests/fixtures/
 web_proto/tests/.build/
-web_proto/browser/worker.js
-web_proto/browser/worker.js.map
 web_proto/browser/mediapipe/
 web_proto/browser/.bench/
 

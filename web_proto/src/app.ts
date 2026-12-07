@@ -9,7 +9,7 @@ import { ImageBgr } from './rtmlib';
 import { MotionRules, RuleEvent, limbSymmetry } from './rules';
 import { PoseProvider } from './provider';
 import { WorkerPoseProvider } from './workerClient';
-import { MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
+import type { MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
 
 const JOINT_PT: Record<string, string> = {
   ankle: 'Tornozelo', knee: 'Joelho', hip: 'Quadril', shoulder: 'Ombro', elbow: 'Cotovelo', wrist: 'Punho',
@@ -474,7 +474,8 @@ async function initAvatar(): Promise<void> {
       statusEl.textContent = "Modelo 3D MyoSuite opcional não baixado. Rode 'npm run models:myosuite' em web_proto/.";
       return;
     }
-    avatar = new MyoSuiteViewer(stage);
+    const { MyoSuiteViewer: Viewer } = await import('./avatar');
+    avatar = new Viewer(stage);
     const info = await avatar.load();
     statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
   } catch (err: unknown) {
