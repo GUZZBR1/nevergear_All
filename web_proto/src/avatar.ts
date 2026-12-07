@@ -11,8 +11,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 const DEG = Math.PI / 180;
 
 /**
- * Map Sports2D 2D joint angles (degrees) to local XYZ Euler deltas (radians) on the
- * MyoSuite Z-up skeleton joints. Only joints with finite angles are emitted.
+ * Map Sports2D 2D joint angles (degrees) to local Euler deltas (radians) on the
+ * MyoSuite GLB skeleton joints. Only joints with finite angles are emitted.
  */
 export function anglesToJointRotations(
   angles: Record<string, number | null>,
@@ -282,6 +282,7 @@ export class MyoSuiteViewer {
 
   /** Restore every joint to its rest (bind) pose, e.g. when the camera stops or the subject is reset. */
   resetPose(): void {
+    if (!this.ready) return;
     for (const [jointName, joint] of this.joints) {
       const rest = this.restQuats.get(jointName);
       if (rest) joint.quaternion.copy(rest);
