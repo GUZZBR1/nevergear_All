@@ -87,6 +87,7 @@ scope.onmessage = (event: MessageEvent<WorkerRequest>) => {
       break;
     case 'reset':
       session = new FrameSession();
+      engine?.tracker.reset();
       break;
   }
 };

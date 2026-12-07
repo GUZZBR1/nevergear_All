@@ -428,9 +428,10 @@ export class PoseTracker {
    * Single-person mode: the detector box that overlaps the main person of the last frame (same identity,
    * so background people do not take over); without one, the largest box, weighted towards the centre.
    */
-  private selectMainBox(boxes: Box[], width: number, height: number): Box[] {
+  private selectMainBox(boxes: Box[], width: number, height: number, fromDetector: boolean): Box[] {
     if (boxes.length <= 1) return boxes;
-    const previous = this.bboxesLastFrame[0];
+    // identity only exists for a fresh detection: cached boxes are the previous frame's own list
+    const previous = fromDetector ? this.bboxesLastFrame[0] : undefined;
     if (previous) {
       let best = -1, bestIou = MAIN_PERSON_MIN_IOU;
       boxes.forEach((b, i) => {
@@ -450,16 +451,24 @@ export class PoseTracker {
     return [boxes[best]];
   }
 
+  /** Changes take effect from the next frame; use reset() too when the stream or resolution changes. */
+  setOptions(partial: Partial<TrackingOptions>): void {
+    this.options = { ...this.options, ...partial };
+  }
+
   async call(img: ImageBgr): Promise<{ keypoints: Point[][]; scores: number[][] }> {
     const o = this.options;
     let bboxes: Box[];
+    let fromDetector = false;
     if (this.needDetection || this.frameCnt % this.detFrequency === 0) {
       bboxes = await this.detector.detect(img);
       this.needDetection = false;
-      if (o.singlePerson) bboxes = this.selectMainBox(bboxes, img.width, img.height);
+      fromDetector = true;
     } else {
       bboxes = this.bboxesLastFrame;
     }
+    // applied on every frame, also to cached boxes, so turning singlePerson on between detections takes effect at once
+    if (o.singlePerson) bboxes = this.selectMainBox(bboxes, img.width, img.height, fromDetector);
     if (bboxes.length === 0 && (o.adaptive || o.singlePerson)) {
       // nothing to crop: skip the pose model (rtmlib would crop the whole image) and look again next frame
       this.bboxesLastFrame = [];

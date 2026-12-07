@@ -122,5 +122,39 @@ function makeTracker(det, options = {}) {
   check('single: no detection, no pose call', log.poseBoxes.length === 0);
 }
 
+// 7. reset: a new session detects on its first frame, even mid-period and at another resolution
+{
+  const { tracker, log, state } = makeTracker(15);
+  const img2 = { data: new Uint8Array(480 * 360 * 3), width: 480, height: 360 };
+  const B2 = [50, 40, 200, 300];
+  state.boxes = [A];
+  for (let f = 0; f < 3; f++) await tracker.call(img);   // detection at frame 0 only
+  const before = log.detectCalls;
+  tracker.reset();
+  state.boxes = [B2];
+  await tracker.call(img2);
+  const lastPose = log.poseBoxes[log.poseBoxes.length - 1];
+  check('reset: detector runs on the first frame after reset', log.detectCalls === before + 1, `calls=${log.detectCalls}`);
+  check('reset: pose gets the new detection, not the cached box of the old resolution',
+    lastPose.length === 1 && near(lastPose[0], B2), JSON.stringify(lastPose));
+  check('reset: frame counter restarts at 1', tracker.frameCnt === 1, `frameCnt=${tracker.frameCnt}`);
+}
+
+// 8. singlePerson switched on between detections: the next frame (no detection) already sends one box
+{
+  const { tracker, log, state } = makeTracker(15);
+  const B = [560, 20, 620, 80];        // small bystander listed first: position must not pick it
+  state.boxes = [B, A];
+  const r0 = await tracker.call(img);  // frame 0: both people, singlePerson off
+  check('cache: frame 0 sends both people', log.poseBoxes[0].length === 2, `boxes=${log.poseBoxes[0].length}`);
+  tracker.setOptions({ singlePerson: true });
+  await tracker.call(img);             // frame 1: no detection, cached boxes
+  const cached = log.poseBoxes[1];
+  check('cache: frame 1 (no detection) sends one box', log.detectCalls === 1 && cached.length === 1,
+    `calls=${log.detectCalls} boxes=${cached.length}`);
+  check('cache: the one box is the main person (large, central)', near(cached[0], rt.poseToBbox(r0.keypoints[1])),
+    JSON.stringify(cached[0]));
+}
+
 console.log(failures === 0 ? 'ALL TRACKING CHECKS PASSED' : `${failures} FAILED`);
 process.exitCode = failures === 0 ? 0 : 1;
