@@ -38,7 +38,19 @@ assert.ok(c1[0] === 1 && c1[1] < 0.2);
 assert.deepEqual(activationToColor(-5), c0);
 assert.deepEqual(activationToColor(99), c1);
 
-// 3. matchMuscleMeshes against real GLB mesh names (if downloaded)
+// 3. matchMuscleMeshes: GLTFLoader sanitized underscore names + unsuffixed right-arm actuators (MyoSim 0.2.5)
+const sanitizedSample = [
+  'Acromial_part_of_left_deltoid_FJ1467M',
+  'Acromial_part_of_right_deltoid_FJ1467',
+  'Long_head_of_left_biceps_brachii_FJ1482M',
+  'Long_head_of_right_biceps_brachii_FJ1482',
+];
+assert.deepEqual(matchMuscleMeshes('DELT1', sanitizedSample), ['Acromial_part_of_right_deltoid_FJ1467']);
+assert.deepEqual(matchMuscleMeshes('DELT1_l', sanitizedSample), ['Acromial_part_of_left_deltoid_FJ1467M']);
+assert.deepEqual(matchMuscleMeshes('BIClong', sanitizedSample), ['Long_head_of_right_biceps_brachii_FJ1482']);
+assert.deepEqual(matchMuscleMeshes('BIClong_l', sanitizedSample), ['Long_head_of_left_biceps_brachii_FJ1482M']);
+
+// 4. matchMuscleMeshes against real GLB mesh names (if downloaded)
 const glbPath = path.join(root, 'browser/models/myosuite/fullbody_muscles_skin.glb');
 if (existsSync(glbPath)) {
   const buf = readFileSync(glbPath);

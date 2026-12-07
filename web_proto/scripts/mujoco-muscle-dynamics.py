@@ -42,9 +42,18 @@ LOAD_BODIES = ["femur_r", "tibia_r", "humerus_r", "ulna_r", "femur_l", "tibia_l"
 
 
 def extract_persons(step: dict) -> list[dict]:
-    """Read persons from either nested step['result']['contract'] or top-level step['contract']."""
-    contract = step.get("result", {}).get("contract") or step.get("contract") or {}
-    return contract.get("persons", [])
+    """Read persons from a frame result or a legacy contract wrapper."""
+    result = step.get("result")
+    candidates = (
+        result,
+        result.get("contract") if isinstance(result, dict) else None,
+        step.get("contract"),
+        step,
+    )
+    for candidate in candidates:
+        if isinstance(candidate, dict) and isinstance(candidate.get("persons"), list):
+            return candidate["persons"]
+    return []
 
 
 def solve_sequence(seq: dict) -> dict:
@@ -105,8 +114,9 @@ def solve_sequence(seq: dict) -> dict:
     for f_idx in range(n_frames):
         d.qpos[:] = qpos_seq[f_idx]
         d.qvel[:] = qvel_seq[f_idx]
-        d.qacc[:] = qacc_seq[f_idx]
         mujoco.mj_forward(m, d)
+        # Restore recorded acceleration after mj_forward (which overwrites qacc with simulated accel)
+        d.qacc[:] = qacc_seq[f_idx]
         mujoco.mj_inverse(m, d)
         mujoco.mj_rnePostConstraint(m, d)
 
@@ -161,21 +171,20 @@ def solve_sequence(seq: dict) -> dict:
 
 
 def run_self_test() -> None:
-    """Known-response test: synthetic elbow/shoulder/knee ramp using nested step.result.contract."""
+    """Known-response test: exercises fixture format (numeric contract + sibling persons) and ramp."""
     steps = []
     for i in range(6):
         deg = i * 15.0
         steps.append({
             "result": {
-                "contract": {
-                    "persons": [{
-                        "angles": {
-                            "right shoulder": deg,
-                            "right elbow": deg * 1.2,
-                            "right knee": deg * 0.8,
-                        }
-                    }]
-                }
+                "contract": 1,
+                "persons": [{
+                    "angles": {
+                        "right shoulder": deg,
+                        "right elbow": deg * 1.2,
+                        "right knee": deg * 0.8,
+                    }
+                }],
             }
         })
     payload = solve_sequence({"fps": 30.0, "steps": steps})
