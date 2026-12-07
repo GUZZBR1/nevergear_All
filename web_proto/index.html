@@ -8,7 +8,7 @@
   body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
   #stage { position: relative; width: 640px; max-width: 100%; aspect-ratio: 4 / 3; background: #000; }
   #stage video, #stage canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-  #stage video { object-fit: fill; }
+  #stage video { object-fit: fill; transform: scaleX(-1); }
   aside { min-width: 320px; flex: 1; }
   button { font-size: 15px; padding: 8px 14px; margin-right: 8px; cursor: pointer; }
   table { border-collapse: collapse; width: 100%; margin-top: 8px; }
@@ -108,6 +108,7 @@ function scoreColor(s) {
 function draw(msg) {
   ctx.clearRect(0, 0, overlay.width, overlay.height);
   if (!meta) return;
+  const mirrorX = (x) => overlay.width - x;
   msg.persons.forEach((person, pi) => {
     const lineColor = pi === 0 ? '#3498db' : '#e67e22';
     ctx.lineWidth = 2;
@@ -115,11 +116,11 @@ function draw(msg) {
     for (const [a, b] of meta.edges) {
       const A = person.keypoints[a], B = person.keypoints[b];
       if (!A || !B || person.scores[a] === null || person.scores[b] === null) continue;
-      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mirrorX(A[0]), A[1]); ctx.lineTo(mirrorX(B[0]), B[1]); ctx.stroke();
     }
     person.keypoints.forEach((P, k) => {
       if (!P) return;
-      ctx.beginPath(); ctx.arc(P[0], P[1], 3, 0, 2 * Math.PI);
+      ctx.beginPath(); ctx.arc(mirrorX(P[0]), P[1], 3, 0, 2 * Math.PI);
       ctx.fillStyle = scoreColor(person.scores[k]); ctx.fill();
     });
     ctx.font = '14px system-ui, sans-serif';
@@ -130,7 +131,7 @@ function draw(msg) {
       const vertex = meta.keypoint_names.indexOf((SIDE_PREFIX[side] || '') + JOINT_LABEL_EN(joint));
       const P = person.keypoints[vertex];
       if (!P) continue;
-      ctx.fillText(`${value.toFixed(0)}°`, P[0] + 8, P[1] - 8);
+      ctx.fillText(`${value.toFixed(0)}°`, mirrorX(P[0]) + 8, P[1] - 8);
     }
   });
 }
