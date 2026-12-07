@@ -7,13 +7,14 @@ Duas versões do mesmo pipeline (mesmo contrato de dados, ver `Sports2D/realtime
 
 ## Setup (uma vez)
 
+Execute os comandos a partir da raiz do repositório, exceto os comandos `npm`, executados em `web_proto/`:
+
 ```bash
-cd /home/gusta/Sports2D
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e ".[web]"
 
 cd web_proto
-npm install
+npm ci
 npm run build                                  # gera browser/app.js, browser/worker.js e copia browser/ort/
 npm run models:myosuite                        # opcional: baixa assets 3D MyoSuite para o viewer Three.js
 cp ~/.cache/rtmlib/hub/checkpoints/yolox_tiny_*.onnx browser/models/yolox_tiny.onnx
@@ -26,8 +27,9 @@ Os `.onnx` são baixados pelo rtmlib na primeira execução do Python (cache em 
 
 ## Rodar
 
+A partir da raiz do repositório:
+
 ```bash
-cd /home/gusta/Sports2D
 .venv/bin/uvicorn web_proto.server:app --host 127.0.0.1 --port 8000
 ```
 
@@ -36,17 +38,18 @@ cd /home/gusta/Sports2D
 
 Use `localhost` (ou HTTPS): o navegador só libera a câmera em contexto seguro. O servidor envia COOP/COEP para `/browser`, o que habilita threads no WASM.
 
-## Testes
+## Testes e benchmarks
 
 ```bash
 cd web_proto
-npm test          # paridade com o Python: detector, tracker, ângulos, OneEuro, contrato, regras
-npm run e2e       # Chromium real com câmera falsa (precisa do servidor rodando)
+npm test             # verificações de paridade com o Python
+npm run typecheck     # TypeScript sem emissão
+npm run build         # compilação do app e worker
+npm run bench         # benchmark WASM no Chromium headless
+npm run e2e           # E2E com Chromium, câmera falsa e servidor rodando
 ```
 
-`npm run e2e` usa o Playwright (`npx playwright-core install chromium`) e `tests/fixtures/fake_camera.y4m`. Gere esse arquivo a partir do `Sports2D/Demo/demo.mp4` com o script de fixtures, ou com `ffmpeg -i demo.mp4 -pix_fmt yuv420p fake_camera.y4m`. Roda os dois perfis (padrão e fisioterapia), cada um numa página nova.
-
-`node tests/bench-browser.mjs` mede o FPS de inferência em WASM (Chromium headless, sem WebGPU) para o padrão, o detector a cada 15 quadros e o perfil fisioterapia.
+O E2E precisa do servidor em outra janela e do Chromium para Playwright Core (`npx playwright-core install chromium`). Gere os modelos e fixtures com `.venv/bin/python web_proto/export_fixtures.py` a partir da raiz do repositório; isso também cria `web_proto/tests/fixtures/fake_camera.y4m`. O benchmark requer Chromium disponível no PATH.
 
 ## Perfis de desempenho (navegador)
 
@@ -65,4 +68,4 @@ O contrato entre o motor e a aplicação está em `src/provider.ts` (`PoseProvid
 - Sem correção de ângulo de solo e sem pós-processamento de sequência completa (só tempo real).
 - Diferenças em relação ao Python: keypoints até ~0,8 px, ângulos até ~4° em segmentos curtos (pé), por arredondamento de resize e warp.
 - ADM e repetições só fazem sentido com `visible_side` fixo (o modo `auto` inverte a convenção de sinal quando o sentido do movimento muda).
-- Um tracker é compartilhado; no navegador cada aba tem o seu.
+- No servidor, o motor de inferência é compartilhado e as chamadas são serializadas; o tracking e a suavização ficam em `FrameSession` por conexão. O navegador mantém um motor/estado por aba.
