@@ -11,15 +11,14 @@ Detecção de pose humana 2D, cálculo de ângulos articulares/segmentares, filt
 
 ## Instalação e Execução
 
-Consulte [web_proto/README.md](web_proto/README.md) para o passo a passo completo de setup, download dos modelos `.onnx`, execução do servidor e testes.
+Execute estes comandos a partir da raiz do repositório. Python 3.11 ou mais recente é necessário; Python 3.12 é a versão validada no CI. A instalação Python inclui o motor; o extra `web` adiciona o servidor FastAPI.
 
 ```bash
-cd /home/gusta/Sports2D
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e ".[web]"
 
 cd web_proto
-npm install
+npm ci
 npm run build
 cd ..
 
@@ -28,6 +27,8 @@ cd ..
 
 - **Client-side (no navegador):** `http://localhost:8000/browser/`
 - **Via servidor (WebSocket):** `http://localhost:8000/`
+
+Consulte [web_proto/README.md](web_proto/README.md) para os modelos `.onnx`, execução detalhada e testes.
 
 ## Licença
 
