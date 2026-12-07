@@ -235,6 +235,7 @@ def run_self_test() -> None:
     for f in payload["frames"]:
         for val in f["activations"].values():
             assert 0.0 <= val <= 1.0, f"activation out of [0, 1]: {val}"
+
     # A dropped detection in the middle must be held, not reset to neutral.
     gap_steps = [steps[0], {"result": {"persons": []}}, steps[2]]
     gap = solve_sequence({"fps": 30.0, "steps": gap_steps})
@@ -252,7 +253,7 @@ def run_self_test() -> None:
         for val in f["activations"].values():
             assert np.isfinite(val) and 0.0 <= val <= 1.0, f"bad activation in filtered run: {val}"
     print(f"PASS mujoco-muscle-dynamics self-test (6 frames, frame0={len(a0)} active, frame5={len(a5)} active, "
-          f"1 held frame, 1-frame ok, {len(long_steps)}-frame filtered ok)")
+          f"1-frame ok, {len(long_steps)}-frame filtered ok, 1 held frame ok)")
 
 
 def main() -> None:

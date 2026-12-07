@@ -25,9 +25,9 @@ export function anglesToJointRotations(
 
   // Sagittal-plane flexion/extension rotates about the joint's lateral axis, which is local +Y in
   // the MyoSuite composite skeleton (verified from the GLB rest pose: each limb's child joint sits
-  // along local Z, the bone axis, and local +Y maps to world -X, the lateral direction on both sides).
-  // Positive rotation about +Y moves the distal segment anteriorly (+Z); knee flexion is the negative
-  // direction, so the knee angle is negated.
+  // along local +Z, the bone axis, toes sit along +X (anterior), and local +Y maps to world -X, the
+  // lateral direction on both sides). Rotation about +Y moves the distal segment toward +X (anterior),
+  // so knee flexion (positive Sports2D angle) is the negative direction and the knee angle is negated.
   const rHip = rad('right hip');
   if (rHip !== null) out.femur_r = [0, rHip, 0];
   const lHip = rad('left hip');
@@ -38,7 +38,8 @@ export function anglesToJointRotations(
   const lKnee = rad('left knee');
   if (lKnee !== null) out.tibia_l = [0, -Math.max(0, lKnee), 0];
 
-  // Sports2D ankle is already 0 at neutral dorsiflexion; positive dorsiflexion lifts the toes about +Y.
+  // Sports2D ankle is already 0 at neutral (its +90 offset is applied upstream). Positive rotation
+  // about +Y lifts the toes (dorsiflexion), so no offset is applied here.
   const rAnkle = rad('right ankle');
   if (rAnkle !== null) out.talus_r = [0, rAnkle, 0];
   const lAnkle = rad('left ankle');
@@ -55,7 +56,7 @@ export function anglesToJointRotations(
   if (lElbow !== null) out.ulna_l = [0, Math.max(0, lElbow), 0];
 
   // Sports2D trunk is measured from the horizontal: +90 deg when upright, so subtract 90 to make upright = 0.
-  // Positive delta about +Y leans the upper body backward in the rest-pose geometry.
+  // Rotation about +Y leans the upper body backward, so a forward lean (trunk < 90) gives a negative angle.
   const trunk = rad('trunk');
   if (trunk !== null) out.torso = [0, trunk - 90 * DEG, 0];
 
@@ -265,6 +266,15 @@ export class MyoSuiteViewer {
     }
   }
 
+  /** Return every joint to its rest pose (used when no person is in frame). */
+  resetPose(): void {
+    if (!this.ready) return;
+    for (const [jointName, joint] of this.joints) {
+      const rest = this.restQuats.get(jointName);
+      if (rest) joint.quaternion.copy(rest);
+    }
+  }
+
   updateFromAngles(angles: Record<string, number | null>): void {
     if (!this.ready) return;
     const deltas = anglesToJointRotations(angles);
@@ -277,15 +287,6 @@ export class MyoSuiteViewer {
       euler.set(rx, ry, rz, 'XYZ');
       dq.setFromEuler(euler);
       joint.quaternion.copy(rest).multiply(dq);
-    }
-  }
-
-  /** Restore every joint to its rest (bind) pose, e.g. when the camera stops or the subject is reset. */
-  resetPose(): void {
-    if (!this.ready) return;
-    for (const [jointName, joint] of this.joints) {
-      const rest = this.restQuats.get(jointName);
-      if (rest) joint.quaternion.copy(rest);
     }
   }
 
