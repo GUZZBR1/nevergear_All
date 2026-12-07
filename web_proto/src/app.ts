@@ -58,6 +58,12 @@ let providerReady: Promise<PoseProvider> | null = null;
 let rules: MotionRules | null = null;
 let stream: MediaStream | null = null;
 let running = false;
+let starting = false;
+/** Bumped on stop, start, reset and side change: a frame still in flight from an older epoch is dropped. */
+let sessionEpoch = 0;
+/** Identifies the live frame loop: stop() and each start() bump it, so an older loop chain ends at its next check. */
+let loopToken = 0;
+let flashTimer = 0;
 /** Side chosen in the selector; null keeps the config default (one side per person index). */
 let fixedSide: string | null = null;
 let fpsCount = 0, fpsSince = performance.now(), fps = 0;
@@ -235,7 +241,9 @@ function flash(text: string, color: string): void {
   el.textContent = text;
   el.style.color = color;
   el.style.opacity = '1';
-  window.setTimeout(() => { el.style.opacity = '0.6'; }, 1200);
+  // cancel the fade of the previous message, or it would dim this one before 1200 ms
+  window.clearTimeout(flashTimer);
+  flashTimer = window.setTimeout(() => { el.style.opacity = '0.6'; }, 1200);
 }
 
 function handleEvents(events: RuleEvent[]): void {
@@ -263,57 +271,68 @@ function rgbaToBgr(rgba: Uint8ClampedArray, width: number, height: number): Uint
   return bgr;
 }
 
-async function loop(): Promise<void> {
-  if (!running || !provider || !rules) return;
+async function loop(token: number): Promise<void> {
+  if (!running || token !== loopToken || !provider || !rules) return;
   try {
     if (video.readyState >= 2) {
       cctx.drawImage(video, 0, 0, captureW, captureH);
       const rgba = cctx.getImageData(0, 0, captureW, captureH).data;
       const img: ImageBgr = { data: rgbaToBgr(rgba, captureW, captureH), width: captureW, height: captureH };
+      const epoch = sessionEpoch;
       const out = await provider.process(img, performance.now() / 1000);
-      if (!running) return;
-      const person = primaryPerson(out);
-      draw(out, person);
-      updatePanel(person);
-      if (person) {
-        handleEvents(rules.update(person.angles));
-        avatar?.updateFromAngles(person.angles);
-      }
+      if (!running || token !== loopToken) return;
+      // reset, side change, stop or start during the await: this frame is stale, drop it, keep the loop
+      if (epoch === sessionEpoch) {
+        const person = primaryPerson(out);
+        draw(out, person);
+        updatePanel(person);
+        if (person) {
+          handleEvents(rules.update(person.angles));
+          avatar?.updateFromAngles(person.angles);
+        }
 
-      // real inference rate: completed frames per second, and the mean time per frame
-      fpsCount += 1;
-      msSum += out.processing_ms;
-      msCount += 1;
-      const now = performance.now();
-      if (now - fpsSince >= 1000) {
-        fps = (fpsCount * 1000) / (now - fpsSince);
-        $('fpsValue').textContent = fps.toFixed(1);
-        $('msValue').textContent = (msSum / msCount).toFixed(0);
-        fpsCount = 0;
-        msSum = 0;
-        msCount = 0;
-        fpsSince = now;
+        // real inference rate: completed frames per second, and the mean time per frame
+        fpsCount += 1;
+        msSum += out.processing_ms;
+        msCount += 1;
+        const now = performance.now();
+        if (now - fpsSince >= 1000) {
+          fps = (fpsCount * 1000) / (now - fpsSince);
+          $('fpsValue').textContent = fps.toFixed(1);
+          $('msValue').textContent = (msSum / msCount).toFixed(0);
+          fpsCount = 0;
+          msSum = 0;
+          msCount = 0;
+          fpsSince = now;
+        }
+        const s = readSettings();
+        $('status').textContent = `Pessoas: ${out.persons.length} · lado visível: ${person?.visible_side ?? '–'} · ` +
+          `inferência: ${out.processing_ms} ms · ${fps.toFixed(1)} quadros/s · ${lastBackend} · ` +
+          `${captureW}x${captureH} · detector a cada ${s.detFrequency} · ${s.singlePerson ? '1 pessoa' : 'várias pessoas'}`;
       }
-      const s = readSettings();
-      $('status').textContent = `Pessoas: ${out.persons.length} · lado visível: ${person?.visible_side ?? '–'} · ` +
-        `inferência: ${out.processing_ms} ms · ${fps.toFixed(1)} quadros/s · ${lastBackend} · ` +
-        `${captureW}x${captureH} · detector a cada ${s.detFrequency} · ${s.singlePerson ? '1 pessoa' : 'várias pessoas'}`;
     }
   } catch (err) {
     stop();
+    // a crashed worker is replaced by the next start (providerReady was cleared by onDeath)
+    provider = null;
     $('status').textContent = `Erro na inferência: ${(err as Error).message}`;
     return;
   }
   // next frame only after this one is done: no queue builds up
-  window.requestAnimationFrame(() => { void loop(); });
+  if (!running || token !== loopToken) return;
+  window.requestAnimationFrame(() => { void loop(token); });
 }
 
 // ---------------------------------------------------------------- setup and controls
 function setRepControls(cfg: BrowserConfig): void {
   const select = $<HTMLSelectElement>('repAngle');
-  select.innerHTML = cfg.angle_names.filter((n) => n.includes('knee') || n.includes('elbow') || n.includes('hip') || n.includes('shoulder'))
-    .map((n) => `<option value="${n}">${n}</option>`).join('');
-  select.value = 'right knee';
+  const options = cfg.angle_names.filter((n) => n.includes('knee') || n.includes('elbow') || n.includes('hip') || n.includes('shoulder'));
+  select.innerHTML = options.map((n) => `<option value="${n}">${n}</option>`).join('');
+  if (options.includes('right knee')) {
+    select.value = 'right knee';
+  } else if (options.length > 0) {
+    select.value = options[0];
+  }
 }
 
 function makeRules(): MotionRules {
@@ -336,7 +355,8 @@ configReady.catch((err: unknown) => { $('status').textContent = `Erro ao carrega
 /** The worker is created once and keeps the models; it is reused by every start. */
 function getProvider(cfg: BrowserConfig): Promise<PoseProvider> {
   if (!providerReady) {
-    providerReady = WorkerPoseProvider.create(cfg)
+    // a crashed worker drops the cached promise, so the next start creates a new worker
+    providerReady = WorkerPoseProvider.create(cfg, () => { providerReady = null; })
       .then(({ provider: p, backend }) => { lastBackend = backend; return p; })
       .catch((err: unknown) => { providerReady = null; throw err; });
   }
@@ -344,30 +364,54 @@ function getProvider(cfg: BrowserConfig): Promise<PoseProvider> {
 }
 
 async function start(): Promise<void> {
-  if (running) return;
-  $('status').textContent = 'Carregando modelos...';
-  const cfg = await configReady;
-  const s = readSettings();
-  const p = await getProvider(cfg);
-  p.configure({ ...engineOptions(s), ...sideOption() });
-  provider = p;
+  if (running || starting) return;
+  starting = true;
+  $('start').toggleAttribute('disabled', true);
+  try {
+    $('status').textContent = 'Carregando modelos...';
+    const cfg = await configReady;
+    const s = readSettings();
+    const p = await getProvider(cfg);
+    p.configure({ ...engineOptions(s), ...sideOption() });
+    provider = p;
 
-  const [w, h] = s.resolution.split('x').map(Number);
-  setCaptureSize(w, h);
-  stream = await navigator.mediaDevices.getUserMedia({ video: { width: w, height: h }, audio: false });
-  video.srcObject = stream;
-  await video.play();
-  fitCaptureToVideo(w, h);
-  p.reset();
-  rules = makeRules();
-  running = true;
-  setRunningUi(true);
-  void loop();
+    const [w, h] = s.resolution.split('x').map(Number);
+    setCaptureSize(w, h);
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: w, height: h }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+    fitCaptureToVideo(w, h);
+    p.reset();
+    rules = makeRules();
+    // FPS and ms are measured from this start, not from the last run (the camera may have been off)
+    fpsCount = 0;
+    msSum = 0;
+    msCount = 0;
+    fps = 0;
+    fpsSince = performance.now();
+    $('fpsValue').textContent = '0.0';
+    $('msValue').textContent = '–';
+    sessionEpoch++;
+    loopToken++;
+    running = true;
+    setRunningUi(true);
+    void loop(loopToken);
+  } catch (err) {
+    stop();
+    throw err;
+  } finally {
+    starting = false;
+  }
 }
 
 function stop(): void {
   running = false;
-  stream?.getTracks().forEach((t) => t.stop());
+  sessionEpoch++;
+  loopToken++;
+  primaryIdx = null;
+  const activeStream = stream ?? (video.srcObject as MediaStream | null);
+  activeStream?.getTracks().forEach((t) => t.stop());
+  video.srcObject = null;
   stream = null;
   octx.clearRect(0, 0, overlay.width, overlay.height);
   setRunningUi(false);
@@ -381,6 +425,7 @@ $('start').addEventListener('click', () => {
 });
 $('stop').addEventListener('click', stop);
 $('reset').addEventListener('click', () => {
+  sessionEpoch++;
   rules = makeRules();
   provider?.reset();
   primaryIdx = null;
@@ -391,6 +436,7 @@ $('reset').addEventListener('click', () => {
 });
 $('side').addEventListener('change', () => {
   fixedSide = $<HTMLSelectElement>('side').value;
+  sessionEpoch++;
   provider?.configure(sideOption());
   provider?.reset();
   primaryIdx = null;
@@ -406,9 +452,9 @@ $('profile').addEventListener('change', () => {
 for (const id of ['detFreq', 'singlePerson', 'adaptive']) {
   $(id).addEventListener('change', pushOptions);
 }
-$('repAngle').addEventListener('change', () => { rules = makeRules(); $('reps').textContent = '0'; });
-$('repLow').addEventListener('change', () => { rules = makeRules(); $('reps').textContent = '0'; });
-$('repHigh').addEventListener('change', () => { rules = makeRules(); $('reps').textContent = '0'; });
+$('repAngle').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
+$('repLow').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
+$('repHigh').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
 
 // ---------------------------------------------------------------- MyoSuite 3D viewer (loaded on demand)
 const AVATAR_BODY_URL = './models/myosuite/fullbody_muscles_skin.glb';

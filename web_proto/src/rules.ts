@@ -58,6 +58,10 @@ export class RangeAlerts {
 
   constructor(private ranges: Record<string, [number, number]>) {}
 
+  reset(): void {
+    this.outside.clear();
+  }
+
   update(angles: Angles): RuleEvent[] {
     const events: RuleEvent[] = [];
     for (const [name, range] of Object.entries(this.ranges)) {
@@ -97,6 +101,7 @@ export class MotionRules {
   reset(): void {
     this.rom.clear();
     this.reps.reset();
+    this.alerts.reset();
   }
 
   /** ADM (range of motion) so far: min and max per angle. */
