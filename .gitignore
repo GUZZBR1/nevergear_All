@@ -26,3 +26,7 @@ web_proto/browser/worker.js
 web_proto/browser/worker.js.map
 web_proto/browser/mediapipe/
 web_proto/browser/.bench/
+
+# MyoSuite & local biomechanics venv
+.venv-biomech/
+web_proto/browser/models/myosuite/
