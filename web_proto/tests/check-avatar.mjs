@@ -1,6 +1,6 @@
 // Unit test for src/avatar.ts pure functions + GLB mesh matching against fullbody_muscles_skin.glb.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { buildSync } from 'esbuild';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -8,17 +8,17 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outFile = path.join(root, 'tests/.build/avatar.mjs');
 mkdirSync(path.dirname(outFile), { recursive: true });
-execFileSync('npx', ['esbuild', path.join(root, 'src/avatar.ts'), '--bundle', '--format=esm', '--platform=node', '--external:three', `--outfile=${outFile}`]);
+buildSync({ entryPoints: [path.join(root, 'src/avatar.ts')], bundle: true, format: 'esm', platform: 'node', external: ['three'], outfile: outFile, logLevel: 'silent' });
 const { anglesToJointRotations, activationToColor, matchMuscleMeshes } = await import(pathToFileURL(outFile).href);
 
-// 1. anglesToJointRotations
+// 1. anglesToJointRotations (Sports2D: ankle 0 = neutral, trunk 90 = upright)
 const rots = anglesToJointRotations({
   'right hip': 30,
   'left knee': 90,
-  'right ankle': 90,
+  'right ankle': 0,
   'right shoulder': 45,
   'left elbow': 60,
-  trunk: 10,
+  trunk: 90,
   'left hip': null,
 });
 assert.ok(Math.abs(rots.femur_r[2] - Math.PI / 6) < 1e-12);
@@ -26,8 +26,11 @@ assert.ok(Math.abs(rots.tibia_l[2] - (-Math.PI / 2)) < 1e-12);
 assert.ok(Math.abs(rots.talus_r[2]) < 1e-12);
 assert.ok(Math.abs(rots.humerus_r[2] - Math.PI / 4) < 1e-12);
 assert.ok(Math.abs(rots.ulna_l[2] - Math.PI / 3) < 1e-12);
-assert.ok(Math.abs(rots.torso[2] - (10 * Math.PI / 180)) < 1e-12);
+assert.ok(Math.abs(rots.torso[2]) < 1e-12);
 assert.equal(rots.femur_l, undefined);
+const rots2 = anglesToJointRotations({ 'left ankle': 20, trunk: 100 });
+assert.ok(Math.abs(rots2.talus_l[2] - (20 * Math.PI / 180)) < 1e-12);
+assert.ok(Math.abs(rots2.torso[2] - (10 * Math.PI / 180)) < 1e-12);
 
 // 2. activationToColor
 const c0 = activationToColor(0);
