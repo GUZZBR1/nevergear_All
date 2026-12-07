@@ -60,6 +60,8 @@ let running = false;
 let starting = false;
 /** Bumped on stop, start, reset and side change: a frame still in flight from an older epoch is dropped. */
 let sessionEpoch = 0;
+/** Identifies the live frame loop: stop() and each start() bump it, so an older loop chain ends at its next check. */
+let loopToken = 0;
 let flashTimer = 0;
 /** Side chosen in the selector; null keeps the config default (one side per person index). */
 let fixedSide: string | null = null;
@@ -265,8 +267,8 @@ function rgbaToBgr(rgba: Uint8ClampedArray, width: number, height: number): Uint
   return bgr;
 }
 
-async function loop(): Promise<void> {
-  if (!running || !provider || !rules) return;
+async function loop(token: number): Promise<void> {
+  if (!running || token !== loopToken || !provider || !rules) return;
   try {
     if (video.readyState >= 2) {
       cctx.drawImage(video, 0, 0, captureW, captureH);
@@ -274,35 +276,33 @@ async function loop(): Promise<void> {
       const img: ImageBgr = { data: rgbaToBgr(rgba, captureW, captureH), width: captureW, height: captureH };
       const epoch = sessionEpoch;
       const out = await provider.process(img, performance.now() / 1000);
-      if (!running) return;
-      if (epoch !== sessionEpoch) {
-        // stale frame: reset, side change, stop or start happened during the await. Drop it, keep the loop.
-        window.requestAnimationFrame(() => { void loop(); });
-        return;
-      }
-      const person = primaryPerson(out);
-      draw(out, person);
-      updatePanel(person);
-      if (person) handleEvents(rules.update(person.angles));
+      if (!running || token !== loopToken) return;
+      // reset, side change, stop or start during the await: this frame is stale, drop it, keep the loop
+      if (epoch === sessionEpoch) {
+        const person = primaryPerson(out);
+        draw(out, person);
+        updatePanel(person);
+        if (person) handleEvents(rules.update(person.angles));
 
-      // real inference rate: completed frames per second, and the mean time per frame
-      fpsCount += 1;
-      msSum += out.processing_ms;
-      msCount += 1;
-      const now = performance.now();
-      if (now - fpsSince >= 1000) {
-        fps = (fpsCount * 1000) / (now - fpsSince);
-        $('fpsValue').textContent = fps.toFixed(1);
-        $('msValue').textContent = (msSum / msCount).toFixed(0);
-        fpsCount = 0;
-        msSum = 0;
-        msCount = 0;
-        fpsSince = now;
+        // real inference rate: completed frames per second, and the mean time per frame
+        fpsCount += 1;
+        msSum += out.processing_ms;
+        msCount += 1;
+        const now = performance.now();
+        if (now - fpsSince >= 1000) {
+          fps = (fpsCount * 1000) / (now - fpsSince);
+          $('fpsValue').textContent = fps.toFixed(1);
+          $('msValue').textContent = (msSum / msCount).toFixed(0);
+          fpsCount = 0;
+          msSum = 0;
+          msCount = 0;
+          fpsSince = now;
+        }
+        const s = readSettings();
+        $('status').textContent = `Pessoas: ${out.persons.length} · lado visível: ${person?.visible_side ?? '–'} · ` +
+          `inferência: ${out.processing_ms} ms · ${fps.toFixed(1)} quadros/s · ${lastBackend} · ` +
+          `${captureW}x${captureH} · detector a cada ${s.detFrequency} · ${s.singlePerson ? '1 pessoa' : 'várias pessoas'}`;
       }
-      const s = readSettings();
-      $('status').textContent = `Pessoas: ${out.persons.length} · lado visível: ${person?.visible_side ?? '–'} · ` +
-        `inferência: ${out.processing_ms} ms · ${fps.toFixed(1)} quadros/s · ${lastBackend} · ` +
-        `${captureW}x${captureH} · detector a cada ${s.detFrequency} · ${s.singlePerson ? '1 pessoa' : 'várias pessoas'}`;
     }
   } catch (err) {
     stop();
@@ -310,7 +310,8 @@ async function loop(): Promise<void> {
     return;
   }
   // next frame only after this one is done: no queue builds up
-  window.requestAnimationFrame(() => { void loop(); });
+  if (!running || token !== loopToken) return;
+  window.requestAnimationFrame(() => { void loop(token); });
 }
 
 // ---------------------------------------------------------------- setup and controls
@@ -373,9 +374,10 @@ async function start(): Promise<void> {
     p.reset();
     rules = makeRules();
     sessionEpoch++;
+    loopToken++;
     running = true;
     setRunningUi(true);
-    void loop();
+    void loop(loopToken);
   } catch (err) {
     stop();
     throw err;
@@ -387,6 +389,7 @@ async function start(): Promise<void> {
 function stop(): void {
   running = false;
   sessionEpoch++;
+  loopToken++;
   primaryIdx = null;
   const activeStream = stream ?? (video.srcObject as MediaStream | null);
   activeStream?.getTracks().forEach((t) => t.stop());
