@@ -24,3 +24,5 @@ web_proto/tests/fixtures/
 web_proto/tests/.build/
 web_proto/browser/worker.js
 web_proto/browser/worker.js.map
+web_proto/browser/mediapipe/
+web_proto/browser/.bench/

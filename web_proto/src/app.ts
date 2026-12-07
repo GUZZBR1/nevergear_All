@@ -38,6 +38,19 @@ function setCaptureSize(width: number, height: number): void {
 }
 setCaptureSize(640, 480);
 
+/**
+ * The camera may not deliver the requested mode (e.g. 16:9 for 640x480). Fit the real video into the
+ * profile box (boxW x boxH) keeping its aspect ratio, so X and Y keep the same scale for the angles,
+ * and make the stage follow the capture size.
+ */
+function fitCaptureToVideo(boxW: number, boxH: number): void {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return;
+  const scale = Math.min(boxW / vw, boxH / vh);
+  setCaptureSize(Math.round(vw * scale), Math.round(vh * scale));
+  $('stage').style.aspectRatio = `${captureW} / ${captureH}`;
+}
+
 let config: BrowserConfig | null = null;
 let provider: PoseProvider | null = null;
 let providerReady: Promise<PoseProvider> | null = null;
@@ -45,7 +58,7 @@ let rules: MotionRules | null = null;
 let stream: MediaStream | null = null;
 let running = false;
 /** Side chosen in the selector; null keeps the config default (one side per person index). */
-let visibleSide: string[] | null = null;
+let fixedSide: string | null = null;
 let fpsCount = 0, fpsSince = performance.now(), fps = 0;
 let msSum = 0, msCount = 0;
 let lastBackend = '';
@@ -93,7 +106,7 @@ function engineOptions(s: Settings): Partial<EngineOptions> {
 }
 
 function sideOption(): Partial<EngineOptions> {
-  return visibleSide ? { visibleSide } : {};
+  return { fixedSide };
 }
 
 /** Runtime options go to the worker live; the resolution is applied when the camera starts. */
@@ -337,6 +350,7 @@ async function start(): Promise<void> {
   stream = await navigator.mediaDevices.getUserMedia({ video: { width: w, height: h }, audio: false });
   video.srcObject = stream;
   await video.play();
+  fitCaptureToVideo(w, h);
   p.reset();
   rules = makeRules();
   running = true;
@@ -365,7 +379,7 @@ $('reset').addEventListener('click', () => {
   updatePanel(undefined);
 });
 $('side').addEventListener('change', () => {
-  visibleSide = [$<HTMLSelectElement>('side').value];
+  fixedSide = $<HTMLSelectElement>('side').value;
   provider?.configure(sideOption());
   provider?.reset();
   primaryIdx = null;

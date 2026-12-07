@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bench MediaPipe Pose Landmarker</title>
+<script type="module">
+// Runs MediaPipe Pose Landmarker (full) on the fixture frames, one by one, and returns the raw output.
+import { FilesetResolver, PoseLandmarker } from './mediapipe/vision_bundle.mjs';
+const W = 640, H = 480;
+window.runBench = async ({ model = 'full', conf = 0.5 } = {}) => {
+  const fileset = await FilesetResolver.forVisionTasks('./mediapipe/wasm');
+  const lm = await PoseLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: `./models/pose_landmarker_${model}.task`, delegate: 'CPU' },
+    runningMode: 'IMAGE', numPoses: 2,
+    minPoseDetectionConfidence: conf, minPosePresenceConfidence: conf, minTrackingConfidence: conf,
+  });
+  const bgr = new Uint8Array(await (await fetch('./.bench/frames.bin')).arrayBuffer());
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const out = [];
+  for (let f = 0; f < bgr.length / (W * H * 3); f++) {
+    for (let p = 0, q = f * W * H * 3; p < W * H; p++, q += 3) {
+      img.data[p * 4] = bgr[q + 2]; img.data[p * 4 + 1] = bgr[q + 1]; img.data[p * 4 + 2] = bgr[q]; img.data[p * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const r = lm.detect(canvas);
+    out.push({
+      persons: r.landmarks.map((pl, i) => ({
+        image: pl.map((l) => [l.x * W, l.y * H, l.visibility]),
+        world: r.worldLandmarks[i].map((l) => [l.x, l.y, l.z, l.visibility]),
+      })),
+    });
+  }
+  return out;
+};
+</script>

@@ -105,6 +105,11 @@ export interface EngineOptions {
   adaptive: boolean;
   /** Side per person index, as the `visible_side` config: ['auto'], ['right'], ... */
   visibleSide: string[];
+  /**
+   * Explicit side from the UI, applied to every person whatever their track slot. null keeps the
+   * per-index `visibleSide`. Chosen per slot, a returning person (new slot) would silently fall back to 'auto'.
+   */
+  fixedSide: string | null;
 }
 
 export function defaultEngineOptions(cfg: BrowserConfig): EngineOptions {
@@ -113,6 +118,7 @@ export function defaultEngineOptions(cfg: BrowserConfig): EngineOptions {
     singlePerson: false,
     adaptive: false,
     visibleSide: Array.isArray(cfg.visible_side) ? cfg.visible_side.slice() : [cfg.visible_side],
+    fixedSide: null,
   };
 }
 
@@ -199,20 +205,28 @@ export class PoseEngine {
     };
   }
 
-  /** Sports2D tracking: associate the persons with the previous frame (realtime.py _track). */
+  /**
+   * Sports2D tracking: associate the persons with the previous frame (realtime.py _track).
+   * Empty frames go through the same sorter, so every remembered track is aged; a track unseen for more
+   * than max_unseen_time is never matched again and its smoothing state is dropped.
+   */
   track(keypoints: Point[][], scores: number[][], session: FrameSession): { keypoints: Point[][]; scores: number[][] } {
-    if (keypoints.length === 0) return { keypoints, scores };
     const pose = this.cfg.pose;
+    const maxUnseenFrames = Math.trunc(pose.max_unseen_time * this.cfg.realtime.fps);
     const opts: SortOptions = {
       matchBy: pose.match_by,
       maxDist: pose.match_by === 'bbox' ? 1 - pose.min_iou : pose.max_distance,
-      maxUnseenFrames: Math.trunc(pose.max_unseen_time * this.cfg.realtime.fps),
+      maxUnseenFrames,
       framesSinceLastSeen: session.framesSinceLastSeen,
     };
     if (session.prev === null) session.prev = keypoints;
     const ret = sortPeopleSports2d(session.prev, keypoints, scores, opts);
     session.prev = ret.tracked;
     session.framesSinceLastSeen = ret.framesSinceLastSeen;
+    ret.framesSinceLastSeen.forEach((unseen, slot) => {
+      if (unseen >= maxUnseenFrames) session.smoothers.delete(slot);
+    });
+    if (keypoints.length === 0) return { keypoints: [], scores: [] };
     return { keypoints: ret.sorted, scores: ret.scores };
   }
 
@@ -252,7 +266,7 @@ export class PoseEngine {
         }
       }
 
-      const side = sides.length > p ? sides[p] : 'auto';
+      const side = this.opts.fixedSide ?? (sides.length > p ? sides[p] : 'auto');
       const res = computeAnglesForPerson(
         person.X, person.Y, side, this.cfg.skeleton.has_toe_heel, ids, names,
         angleNames, this.cfg.angle_dict, this.lrIdx,
