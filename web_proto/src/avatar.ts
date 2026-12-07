@@ -133,6 +133,8 @@ export interface MuscleDynamicsPayload {
 
 export class MyoSuiteViewer {
   private renderer: THREE.WebGLRenderer | null = null;
+  /** False when WebGL is unavailable: load() then refuses to download the GLB files. */
+  readonly hasWebGL: boolean;
   private scene = new THREE.Scene();
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls | null = null;
@@ -140,7 +142,6 @@ export class MyoSuiteViewer {
   private restQuats = new Map<string, THREE.Quaternion>();
   private muscleMeshes = new Map<string, THREE.Mesh>();
   private skinMesh: THREE.Mesh | null = null;
-  private boneGroup = new THREE.Group();
   private rootGroup = new THREE.Group();
   private rafId: number | null = null;
   private ready = false;
@@ -174,12 +175,14 @@ export class MyoSuiteViewer {
       this.renderer = null;
       container.textContent = 'WebGL indisponível neste ambiente.';
     }
+    this.hasWebGL = this.renderer !== null;
   }
 
   async load(
     bodyUrl = './models/myosuite/fullbody_muscles_skin.glb',
     bonesUrl = './models/myosuite/fullbody_bones.glb',
   ): Promise<{ joints: number; muscles: number; bones: number }> {
+    if (!this.hasWebGL) throw new Error('WebGL indisponível: modelo 3D não carregado.');
     const loader = new GLTFLoader();
     const bodyGltf = await loader.loadAsync(bodyUrl);
     this.rootGroup.add(bodyGltf.scene);
@@ -265,6 +268,14 @@ export class MyoSuiteViewer {
       euler.set(rx, ry, rz, 'XYZ');
       dq.setFromEuler(euler);
       joint.quaternion.copy(rest).multiply(dq);
+    }
+  }
+
+  /** Restore every joint to its rest (bind) pose, e.g. when the camera stops or the subject is reset. */
+  resetPose(): void {
+    for (const [jointName, joint] of this.joints) {
+      const rest = this.restQuats.get(jointName);
+      if (rest) joint.quaternion.copy(rest);
     }
   }
 

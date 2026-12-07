@@ -42,9 +42,19 @@ LOAD_BODIES = ["femur_r", "tibia_r", "humerus_r", "ulna_r", "femur_l", "tibia_l"
 
 
 def extract_persons(step: dict) -> list[dict]:
-    """Read persons from either nested step['result']['contract'] or top-level step['contract']."""
-    contract = step.get("result", {}).get("contract") or step.get("contract") or {}
-    return contract.get("persons", [])
+    """Read persons from a sequence step.
+
+    Real PoseEngine output (sequence.json): step['result'] = {'contract': 1, 'persons': [...]}.
+    Also accepts a top-level step['persons'], and the older form where 'contract' is a dict holding 'persons'.
+    """
+    result = step.get("result") or {}
+    persons = result.get("persons") or step.get("persons")
+    if persons:
+        return persons
+    contract = result.get("contract") or step.get("contract")
+    if isinstance(contract, dict):
+        return contract.get("persons", [])
+    return []  # contract is the integer version (1) and carries no persons
 
 
 def solve_sequence(seq: dict) -> dict:
@@ -86,15 +96,17 @@ def solve_sequence(seq: dict) -> dict:
     if applied_frames == 0:
         raise ValueError("No pose angles found in sequence steps (checked step.result.contract and step.contract).")
 
-    # Finite differences in tangent space (skip root freejoint 0..6, keep articulated joints)
+    # Finite differences in tangent space (skip root freejoint 0..6, keep articulated joints).
+    # np.gradient needs at least 2 samples; with a single frame velocities and accelerations stay zero.
     tracked_dofs = sorted(set(jnt_dadr.values()))
     qvel_seq = np.zeros((n_frames, m.nv))
     qacc_seq = np.zeros((n_frames, m.nv))
-    for s2d_name, qadr in jnt_qadr.items():
-        dadr = jnt_dadr[s2d_name]
-        q = qpos_seq[:, qadr]
-        qvel_seq[:, dadr] = np.gradient(q, dt)
-        qacc_seq[:, dadr] = np.gradient(qvel_seq[:, dadr], dt)
+    if n_frames >= 2:
+        for s2d_name, qadr in jnt_qadr.items():
+            dadr = jnt_dadr[s2d_name]
+            q = qpos_seq[:, qadr]
+            qvel_seq[:, dadr] = np.gradient(q, dt)
+            qacc_seq[:, dadr] = np.gradient(qvel_seq[:, dadr], dt)
 
     reg = 1e-2
     reg_mat = np.sqrt(reg) * np.eye(m.nu)
@@ -161,23 +173,22 @@ def solve_sequence(seq: dict) -> dict:
 
 
 def run_self_test() -> None:
-    """Known-response test: synthetic elbow/shoulder/knee ramp using nested step.result.contract."""
+    """Known-response test: synthetic elbow/shoulder/knee ramp in the real PoseEngine format
+    (step['result'] = {'contract': 1, 'persons': [...]}), plus format and single-frame checks."""
+    def person(deg: float) -> dict:
+        return {"angles": {"right shoulder": deg, "right elbow": deg * 1.2, "right knee": deg * 0.8}}
+
     steps = []
     for i in range(6):
-        deg = i * 15.0
-        steps.append({
-            "result": {
-                "contract": {
-                    "persons": [{
-                        "angles": {
-                            "right shoulder": deg,
-                            "right elbow": deg * 1.2,
-                            "right knee": deg * 0.8,
-                        }
-                    }]
-                }
-            }
-        })
+        steps.append({"result": {"contract": 1, "frame_shape": [480, 640], "processing_ms": 1.0,
+                                 "persons": [person(i * 15.0)]}})
+
+    # extract_persons: real format, top-level persons, legacy dict contract, and integer contract without persons
+    assert len(extract_persons(steps[0])) == 1, "real format step['result']['persons'] not read"
+    assert len(extract_persons({"persons": [person(0.0)]})) == 1, "top-level step['persons'] not read"
+    assert len(extract_persons({"result": {"contract": {"persons": [person(0.0)]}}})) == 1, "legacy dict contract not read"
+    assert extract_persons({"result": {"contract": 1}}) == [], "integer contract without persons should yield []"
+
     payload = solve_sequence({"fps": 30.0, "steps": steps})
     assert payload["applied_frames"] == 6, f"expected 6 applied frames, got {payload['applied_frames']}"
     assert len(payload["frames"]) == 6
@@ -187,7 +198,11 @@ def run_self_test() -> None:
     for f in payload["frames"]:
         for val in f["activations"].values():
             assert 0.0 <= val <= 1.0, f"activation out of [0, 1]: {val}"
-    print(f"PASS mujoco-muscle-dynamics self-test (6 frames, frame0={len(a0)} active, frame5={len(a5)} active)")
+
+    # a single frame must not reach np.gradient (it raises ValueError with fewer than 2 samples)
+    single = solve_sequence({"fps": 30.0, "steps": steps[:1]})
+    assert len(single["frames"]) == 1 and single["applied_frames"] == 1
+    print(f"PASS mujoco-muscle-dynamics self-test (6 frames, frame0={len(a0)} active, frame5={len(a5)} active, 1-frame ok)")
 
 
 def main() -> None:
