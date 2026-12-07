@@ -306,6 +306,8 @@ async function loop(token: number): Promise<void> {
     }
   } catch (err) {
     stop();
+    // a crashed worker is replaced by the next start (providerReady was cleared by onDeath)
+    provider = null;
     $('status').textContent = `Erro na inferência: ${(err as Error).message}`;
     return;
   }
@@ -346,7 +348,8 @@ configReady.catch((err: unknown) => { $('status').textContent = `Erro ao carrega
 /** The worker is created once and keeps the models; it is reused by every start. */
 function getProvider(cfg: BrowserConfig): Promise<PoseProvider> {
   if (!providerReady) {
-    providerReady = WorkerPoseProvider.create(cfg)
+    // a crashed worker drops the cached promise, so the next start creates a new worker
+    providerReady = WorkerPoseProvider.create(cfg, () => { providerReady = null; })
       .then(({ provider: p, backend }) => { lastBackend = backend; return p; })
       .catch((err: unknown) => { providerReady = null; throw err; });
   }
@@ -373,6 +376,14 @@ async function start(): Promise<void> {
     fitCaptureToVideo(w, h);
     p.reset();
     rules = makeRules();
+    // FPS and ms are measured from this start, not from the last run (the camera may have been off)
+    fpsCount = 0;
+    msSum = 0;
+    msCount = 0;
+    fps = 0;
+    fpsSince = performance.now();
+    $('fpsValue').textContent = '0.0';
+    $('msValue').textContent = '–';
     sessionEpoch++;
     loopToken++;
     running = true;
@@ -430,6 +441,6 @@ $('profile').addEventListener('change', () => {
 for (const id of ['detFreq', 'singlePerson', 'adaptive']) {
   $(id).addEventListener('change', pushOptions);
 }
-$('repAngle').addEventListener('change', () => { rules = makeRules(); $('reps').textContent = '0'; });
-$('repLow').addEventListener('change', () => { rules = makeRules(); $('reps').textContent = '0'; });
-$('repHigh').addEventListener('change', () => { rules = makeRules(); $('reps').textContent = '0'; });
+$('repAngle').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
+$('repLow').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
+$('repHigh').addEventListener('change', () => { sessionEpoch++; rules = makeRules(); $('reps').textContent = '0'; });
