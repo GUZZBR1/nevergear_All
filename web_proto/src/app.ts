@@ -162,6 +162,7 @@ function scoreColor(s: number | null): string {
 function draw(out: FrameOut, main: PersonPose | undefined): void {
   if (!config) return;
   octx.clearRect(0, 0, overlay.width, overlay.height);
+  const mirrorX = (x: number) => overlay.width - x;
   const names = config.skeleton.keypoint_names;
   out.persons.forEach((person) => {
     const isMain = person === main;
@@ -171,14 +172,14 @@ function draw(out: FrameOut, main: PersonPose | undefined): void {
       const A = person.keypoints[a], B = person.keypoints[b];
       if (!A || !B || person.scores[a] === null || person.scores[b] === null) continue;
       octx.beginPath();
-      octx.moveTo(A[0], A[1]);
-      octx.lineTo(B[0], B[1]);
+      octx.moveTo(mirrorX(A[0]), A[1]);
+      octx.lineTo(mirrorX(B[0]), B[1]);
       octx.stroke();
     }
     person.keypoints.forEach((P, k) => {
       if (!P) return;
       octx.beginPath();
-      octx.arc(P[0], P[1], 3, 0, 2 * Math.PI);
+      octx.arc(mirrorX(P[0]), P[1], 3, 0, 2 * Math.PI);
       octx.fillStyle = scoreColor(person.scores[k]);
       octx.fill();
     });
@@ -189,7 +190,7 @@ function draw(out: FrameOut, main: PersonPose | undefined): void {
       const [side, joint] = name.split(' ');
       const vertex = names.indexOf((SIDE_PREFIX[side] ?? '') + (VERTEX[joint] ?? ''));
       const P = person.keypoints[vertex];
-      if (P) octx.fillText(`${value.toFixed(0)}°`, P[0] + 8, P[1] - 8);
+      if (P) octx.fillText(`${value.toFixed(0)}°`, mirrorX(P[0]) + 8, P[1] - 8);
     }
   });
 }
