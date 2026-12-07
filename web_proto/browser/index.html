@@ -24,6 +24,9 @@
   #rules { margin-top: 16px; border-top: 1px solid #333; padding-top: 8px; font-size: 14px; }
   #events { min-height: 1.4em; font-weight: 600; transition: opacity 0.4s; }
   .big { font-size: 28px; font-weight: 700; }
+  #avatar-panel { width: 420px; max-width: 100%; }
+  #avatar-stage { width: 100%; height: 420px; background: #16181d; border: 1px solid #333; }
+  #avatar-controls { margin-top: 8px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 </style>
 </head>
 <body>
@@ -39,6 +42,18 @@
     <button id="reset">Zerar ADM e repetições</button>
   </p>
   <div id="status" class="muted">Parado. Os modelos (~20 MB) são baixados na primeira vez.</div>
+</div>
+
+<div id="avatar-panel">
+  <div id="avatar-stage"></div>
+  <div id="avatar-controls">
+    <label><input type="checkbox" id="showSkin" checked> Pele</label>
+    <label><input type="checkbox" id="showMuscles" checked> Músculos</label>
+    <label><input type="checkbox" id="showBones" checked> Ossos</label>
+    <button id="playSampleHeatmap" type="button">Mapa de calor (exemplo MuJoCo)</button>
+    <label>JSON: <input type="file" id="heatmapFile" accept=".json"></label>
+  </div>
+  <div id="avatar-status" class="muted">Carregando modelo anatômico MyoSuite...</div>
 </div>
 
 <aside>

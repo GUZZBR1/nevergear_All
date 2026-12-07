@@ -1,0 +1,299 @@
+/*
+ * Three.js anatomical viewer for MyoSuite (fullbody_muscles_skin.glb + fullbody_bones.glb).
+ * Pure math helpers (anglesToJointRotations, activationToColor, matchMuscleMesh) are exported
+ * so Node parity/unit tests can verify them without WebGL.
+ */
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+
+const DEG = Math.PI / 180;
+
+/**
+ * Map Sports2D 2D joint angles (degrees) to local XYZ Euler deltas (radians) on the
+ * MyoSuite Z-up skeleton joints. Only joints with finite angles are emitted.
+ */
+export function anglesToJointRotations(
+  angles: Record<string, number | null>,
+): Record<string, [number, number, number]> {
+  const out: Record<string, [number, number, number]> = {};
+  const rad = (name: string): number | null => {
+    const v = angles[name];
+    return typeof v === 'number' && Number.isFinite(v) ? v * DEG : null;
+  };
+
+  // Sagittal-plane flexion/extension mapped onto the anatomical flexion axis (Z in MyoSuite Z-up rig)
+  const rHip = rad('right hip');
+  if (rHip !== null) out.femur_r = [0, 0, rHip];
+  const lHip = rad('left hip');
+  if (lHip !== null) out.femur_l = [0, 0, lHip];
+
+  const rKnee = rad('right knee');
+  if (rKnee !== null) out.tibia_r = [0, 0, -Math.max(0, rKnee)];
+  const lKnee = rad('left knee');
+  if (lKnee !== null) out.tibia_l = [0, 0, -Math.max(0, lKnee)];
+
+  const rAnkle = rad('right ankle');
+  if (rAnkle !== null) out.talus_r = [0, 0, rAnkle - 90 * DEG];
+  const lAnkle = rad('left ankle');
+  if (lAnkle !== null) out.talus_l = [0, 0, lAnkle - 90 * DEG];
+
+  const rShoulder = rad('right shoulder');
+  if (rShoulder !== null) out.humerus_r = [0, 0, rShoulder];
+  const lShoulder = rad('left shoulder');
+  if (lShoulder !== null) out.humerus_l = [0, 0, lShoulder];
+
+  const rElbow = rad('right elbow');
+  if (rElbow !== null) out.ulna_r = [0, 0, Math.max(0, rElbow)];
+  const lElbow = rad('left elbow');
+  if (lElbow !== null) out.ulna_l = [0, 0, Math.max(0, lElbow)];
+
+  const trunk = rad('trunk');
+  if (trunk !== null) out.torso = [0, 0, trunk];
+
+  return out;
+}
+
+/**
+ * Perceptual muscle-activation heatmap: 0 -> cool slate/muscle base, 0.5 -> amber, 1 -> bright red.
+ * Returns normalized RGB in [0, 1].
+ */
+export function activationToColor(activation: number): [number, number, number] {
+  const a = Math.max(0, Math.min(1, Number.isFinite(activation) ? activation : 0));
+  if (a < 0.5) {
+    const t = a * 2;
+    return [0.45 + 0.50 * t, 0.22 + 0.58 * t, 0.25 - 0.15 * t];
+  }
+  const t = (a - 0.5) * 2;
+  return [0.95 + 0.05 * t, 0.80 - 0.68 * t, 0.10 - 0.06 * t];
+}
+
+/**
+ * Match a MuJoCo MyoFullBody actuator name (e.g. "DELT1_r", "BIClong_l", "rect_fem_r")
+ * against BodyParts3D mesh names in fullbody_muscles_skin.glb.
+ */
+const MUSCLE_KEYWORDS: Array<[RegExp, RegExp]> = [
+  [/^delt/i, /deltoid/i],
+  [/^bic/i, /biceps brachii/i],
+  [/^tri/i, /triceps brachii/i],
+  [/^bra(?!chiorad)/i, /brachialis/i],
+  [/^brd/i, /brachioradialis/i],
+  [/^pecm/i, /pectoralis major/i],
+  [/^lat/i, /latissimus dorsi/i],
+  [/^trap/i, /trapezius/i],
+  [/^supsp/i, /supraspinatus/i],
+  [/^infsp/i, /infraspinatus/i],
+  [/^subsc/i, /subscapularis/i],
+  [/^tmaj/i, /teres major/i],
+  [/^tmin/i, /teres minor/i],
+  [/^serr/i, /serratus anterior/i],
+  [/^rect_fem/i, /rectus femoris/i],
+  [/^vas_lat/i, /vastus lateralis/i],
+  [/^vas_med/i, /vastus medialis/i],
+  [/^vas_int/i, /vastus intermedius/i],
+  [/^bflh|^bfsh/i, /biceps femoris/i],
+  [/^semimem/i, /semimembranosus/i],
+  [/^semiten/i, /semitendinosus/i],
+  [/^glmax/i, /gluteus maximus/i],
+  [/^glmed/i, /gluteus medius/i],
+  [/^glmin/i, /gluteus minimus/i],
+  [/^gas/i, /gastrocnemius/i],
+  [/^soleus/i, /soleus/i],
+  [/^tib_ant/i, /tibialis anterior/i],
+  [/^ps_/i, /psoas/i],
+  [/^il_/i, /iliocostalis/i],
+  [/^lt_/i, /longissimus/i],
+  [/^eo_|^io_|^ra_/i, /oblique|rectus abdominis/i],
+];
+
+export function matchMuscleMeshes(actuatorName: string, meshNames: string[]): string[] {
+  const isLeft = /_l$/i.test(actuatorName);
+  const isRight = /_r$/i.test(actuatorName);
+  const sideRe = isLeft ? /\bleft\b/i : isRight ? /\bright\b/i : null;
+  for (const [actRe, meshRe] of MUSCLE_KEYWORDS) {
+    if (actRe.test(actuatorName)) {
+      return meshNames.filter((m) => meshRe.test(m) && (!sideRe || sideRe.test(m)));
+    }
+  }
+  return [];
+}
+
+export interface MuscleDynamicsFrame {
+  time: number;
+  activations: Record<string, number>;
+  joint_loads_N?: Record<string, number>;
+}
+
+export interface MuscleDynamicsPayload {
+  model: string;
+  fps: number;
+  frames: MuscleDynamicsFrame[];
+}
+
+export class MyoSuiteViewer {
+  private renderer: THREE.WebGLRenderer | null = null;
+  private scene = new THREE.Scene();
+  private camera: THREE.PerspectiveCamera;
+  private controls: OrbitControls | null = null;
+  private joints = new Map<string, THREE.Object3D>();
+  private restQuats = new Map<string, THREE.Quaternion>();
+  private muscleMeshes = new Map<string, THREE.Mesh>();
+  private skinMesh: THREE.Mesh | null = null;
+  private boneGroup = new THREE.Group();
+  private rootGroup = new THREE.Group();
+  private rafId: number | null = null;
+  private ready = false;
+
+  constructor(private container: HTMLElement) {
+    const w = Math.max(container.clientWidth, 320);
+    const h = Math.max(container.clientHeight, 360);
+    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.05, 50);
+    this.camera.position.set(0, 1.1, 2.7);
+    this.scene.background = new THREE.Color(0x16181d);
+
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x333844, 1.1);
+    const dir = new THREE.DirectionalLight(0xffffff, 1.2);
+    dir.position.set(2, 4, 3);
+    this.scene.add(hemi, dir);
+
+    // MyoSuite GLB is Z-up; rotate -90 deg around X so the model stands upright in Three.js Y-up
+    this.rootGroup.rotation.x = -Math.PI / 2;
+    this.scene.add(this.rootGroup);
+
+    try {
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      this.renderer.setSize(w, h);
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.innerHTML = '';
+      container.appendChild(this.renderer.domElement);
+      this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+      this.controls.target.set(0, 0.95, 0);
+      this.controls.update();
+    } catch {
+      this.renderer = null;
+      container.textContent = 'WebGL indisponível neste ambiente.';
+    }
+  }
+
+  async load(
+    bodyUrl = './models/myosuite/fullbody_muscles_skin.glb',
+    bonesUrl = './models/myosuite/fullbody_bones.glb',
+  ): Promise<{ joints: number; muscles: number; bones: number }> {
+    const loader = new GLTFLoader();
+    const bodyGltf = await loader.loadAsync(bodyUrl);
+    this.rootGroup.add(bodyGltf.scene);
+
+    bodyGltf.scene.traverse((obj) => {
+      if (obj.type === 'Bone' || obj.name) {
+        if ((obj as THREE.Bone).isBone) {
+          this.joints.set(obj.name, obj);
+          this.restQuats.set(obj.name, obj.quaternion.clone());
+        }
+      }
+      if ((obj as THREE.Mesh).isMesh) {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.name === 'Skin') {
+          this.skinMesh = mesh;
+          const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+          mat.transparent = true;
+          mat.opacity = 0.28;
+          mat.depthWrite = false;
+          mesh.material = mat;
+        } else {
+          this.muscleMeshes.set(mesh.name, mesh);
+        }
+      }
+    });
+
+    let bonesAttached = 0;
+    try {
+      const bonesGltf = await loader.loadAsync(bonesUrl);
+      bonesGltf.scene.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const joint = this.joints.get(obj.name);
+          if (joint) {
+            const clone = obj.clone();
+            clone.name = `bone_${obj.name}`;
+            joint.add(clone);
+            bonesAttached += 1;
+          }
+        }
+      });
+    } catch {
+      // Optional bones GLB if not yet exported
+    }
+
+    this.ready = true;
+    this.startRenderLoop();
+    return { joints: this.joints.size, muscles: this.muscleMeshes.size, bones: bonesAttached };
+  }
+
+  private startRenderLoop(): void {
+    if (!this.renderer || this.rafId !== null) return;
+    const tick = () => {
+      this.rafId = window.requestAnimationFrame(tick);
+      this.controls?.update();
+      this.renderer?.render(this.scene, this.camera);
+    };
+    tick();
+  }
+
+  setVisibility(opts: { skin?: boolean; muscles?: boolean; bones?: boolean }): void {
+    if (opts.skin !== undefined && this.skinMesh) this.skinMesh.visible = opts.skin;
+    if (opts.muscles !== undefined) {
+      for (const m of this.muscleMeshes.values()) m.visible = opts.muscles;
+    }
+    if (opts.bones !== undefined) {
+      for (const j of this.joints.values()) {
+        for (const c of j.children) {
+          if (c.name.startsWith('bone_')) c.visible = opts.bones;
+        }
+      }
+    }
+  }
+
+  updateFromAngles(angles: Record<string, number | null>): void {
+    if (!this.ready) return;
+    const deltas = anglesToJointRotations(angles);
+    const euler = new THREE.Euler();
+    const dq = new THREE.Quaternion();
+    for (const [jointName, [rx, ry, rz]] of Object.entries(deltas)) {
+      const joint = this.joints.get(jointName);
+      const rest = this.restQuats.get(jointName);
+      if (!joint || !rest) continue;
+      euler.set(rx, ry, rz, 'XYZ');
+      dq.setFromEuler(euler);
+      joint.quaternion.copy(rest).multiply(dq);
+    }
+  }
+
+  applyMuscleHeatmap(activations: Record<string, number>): number {
+    if (!this.ready) return 0;
+    const allMeshNames = Array.from(this.muscleMeshes.keys());
+    const meshScores = new Map<string, number>();
+
+    for (const [actName, val] of Object.entries(activations)) {
+      const direct = this.muscleMeshes.has(actName) ? [actName] : matchMuscleMeshes(actName, allMeshNames);
+      for (const mName of direct) {
+        const prev = meshScores.get(mName) ?? 0;
+        if (val > prev) meshScores.set(mName, val);
+      }
+    }
+
+    let colored = 0;
+    for (const [mName, mesh] of this.muscleMeshes.entries()) {
+      const score = meshScores.get(mName) ?? 0;
+      const [r, g, b] = activationToColor(score);
+      if (!mesh.userData._heatmapMat) {
+        const mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 });
+        mesh.material = mat;
+        mesh.userData._heatmapMat = mat;
+      }
+      const mat = mesh.userData._heatmapMat as THREE.MeshStandardMaterial;
+      mat.color.setRGB(r, g, b);
+      if (score > 0) colored += 1;
+    }
+    return colored;
+  }
+}
