@@ -151,7 +151,12 @@ def export_angles_on_rounded():
     pos = {name: i for i, name in enumerate(names)}
     feet = ['LBigToe', 'LHeel', 'RBigToe', 'RHeel']
     lr = [pos[n] for n in feet] if cfg['skeleton']['has_toe_heel'] and all(n in pos for n in feet) else None
-    angle_names = [n for n in cfg['angle_names'] if n in angle_dict]
+    # The JS side indexes angles by cfg['angle_names'], so every name must be computed.
+    # Fail loudly instead of filtering, which would silently misalign the two lists.
+    missing = [n for n in cfg['angle_names'] if n not in angle_dict]
+    if missing:
+        raise SystemExit(f'angle_names missing from angle_dict: {missing}')
+    angle_names = cfg['angle_names']
 
     out = []
     for step in seq['steps']:
