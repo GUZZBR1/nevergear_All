@@ -78,7 +78,8 @@ try:
     fig = plt.figure(); plt.close(fig)
 except Exception as e:
     logging.warning(f"GUI not available ({e}), falling back to 'Agg' backend.")
-    plt.switch_backend("Agg")
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
 from matplotlib.widgets import Slider, Button
 from matplotlib import patheffects
 from rtmlib.tools.object_detection.post_processings import nms

@@ -76,6 +76,7 @@ let ws = null;          // WebSocket to /ws
 let meta = null;        // {keypoint_names, edges, angle_names}, sent once by the server
 let pending = false;    // true while waiting for the reply to the last frame (backpressure)
 let stream = null;
+let starting = false;
 let framesReceived = 0, fpsSince = performance.now(), fps = 0;
 let lastProcessingMs = null;
 
@@ -203,16 +204,27 @@ function sendLoop() {
 }
 
 async function start() {
-  if (stream) return;
-  stream = await navigator.mediaDevices.getUserMedia({ video: { width: CAPTURE_W, height: CAPTURE_H }, audio: false });
-  video.srcObject = stream;
-  await video.play();
-  connect();
-  requestAnimationFrame(sendLoop);
+  if (stream || starting) return;
+  starting = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: CAPTURE_W, height: CAPTURE_H }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+    connect();
+    requestAnimationFrame(sendLoop);
+  } catch (err) {
+    stop();
+    throw err;
+  } finally {
+    starting = false;
+  }
 }
 
 function stop() {
-  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  const activeStream = stream || video.srcObject;
+  if (activeStream) { activeStream.getTracks().forEach((t) => t.stop()); }
+  video.srcObject = null;
+  stream = null;
   if (ws) { ws.close(); ws = null; }
   ctx.clearRect(0, 0, overlay.width, overlay.height);
   setStatus('Parado.');

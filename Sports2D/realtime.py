@@ -107,6 +107,7 @@ class PoseEngine:
         pose = config['pose']
         self.skeleton_model, ModelClass, mode = setup_model_class_mode(pose['pose_model'], pose['mode'], config)
         self.pose_tracker = setup_pose_tracker(ModelClass, pose['det_frequency'], mode, False, pose['backend'], pose['device'])
+        self._tracker_lock = threading.Lock()
 
         nodes = [node for _, _, node in RenderTree(self.skeleton_model) if node.id is not None]
         self.keypoints_ids = [node.id for node in nodes]
@@ -128,12 +129,29 @@ class PoseEngine:
     def _kpt_id(self, name):
         return self.keypoints_ids[self.keypoints_names.index(name)]
 
-    def detect(self, frame_bgr):
+    def detect(self, frame_bgr, session=None):
         '''
         Detect persons, then apply the non-maximum suppression of process_fun
         (at person level, using only likely keypoints).
+        When `session` is provided, its PoseTracker state is isolated per stream.
         '''
-        keypoints, scores = self.pose_tracker(frame_bgr)
+        with self._tracker_lock:
+            if session is not None:
+                if session.tracker_state is None:
+                    self.pose_tracker.reset()
+                else:
+                    (self.pose_tracker.frame_cnt,
+                     self.pose_tracker.next_id,
+                     self.pose_tracker.bboxes_last_frame,
+                     self.pose_tracker.track_ids_last_frame) = session.tracker_state
+            keypoints, scores = self.pose_tracker(frame_bgr)
+            if session is not None:
+                session.tracker_state = (
+                    self.pose_tracker.frame_cnt,
+                    self.pose_tracker.next_id,
+                    list(self.pose_tracker.bboxes_last_frame),
+                    list(self.pose_tracker.track_ids_last_frame),
+                )
         with warnings.catch_warnings():
             warnings.simplefilter('ignore', RuntimeWarning)
             mask_scores = np.mean(scores, axis=1) > 0.2
@@ -193,6 +211,7 @@ class FrameSession:
     State kept between the frames of one client. Use one FrameSession per stream.
     '''
     def __init__(self):
+        self.tracker_state = None
         self.prev_keypoints = None
         self.pred_displacement = None
         self.frames_since_last_seen = None
@@ -277,7 +296,7 @@ def process_frame(frame_bgr, config=None, session=None, timestamp=None):
     if isinstance(visible_side, str):
         visible_side = [visible_side]
 
-    keypoints, scores = engine.detect(frame_bgr)
+    keypoints, scores = engine.detect(frame_bgr, session=session)
     keypoints, scores = _track(engine, keypoints, scores, session, config, timestamp)
 
     persons = []

@@ -16,16 +16,21 @@ export class WorkerPoseProvider implements PoseProvider {
   private nextId = 1;
   private readonly pending = new Map<number, Waiter<FrameOut>>();
   private ready: Waiter<string> | null = null;
+  /** Set when the worker crashed (uncaught error): this provider is then unusable, a new one must be created. */
+  private failure: Error | null = null;
 
-  private constructor(private readonly worker: Worker) {
+  private constructor(private readonly worker: Worker, private readonly onDeath?: () => void) {
     worker.onmessage = (event: MessageEvent<WorkerResponse>) => this.onMessage(event.data);
-    worker.onerror = (event: ErrorEvent) => this.rejectAll(new Error(event.message || 'worker error'));
+    worker.onerror = (event: ErrorEvent) => this.die(new Error(event.message || 'worker error'));
   }
 
-  /** Starts the worker and loads the models there. Resolves with the backend name once ready. */
-  static create(cfg: BrowserConfig): Promise<{ provider: WorkerPoseProvider; backend: string }> {
+  /**
+   * Starts the worker and loads the models there. Resolves with the backend name once ready.
+   * `onDeath` runs once if the worker crashes later, so the caller can drop this provider.
+   */
+  static create(cfg: BrowserConfig, onDeath?: () => void): Promise<{ provider: WorkerPoseProvider; backend: string }> {
     const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-    const provider = new WorkerPoseProvider(worker);
+    const provider = new WorkerPoseProvider(worker, onDeath);
     return new Promise((resolve, reject) => {
       provider.ready = {
         resolve: (backend) => resolve({ provider, backend }),
@@ -36,6 +41,8 @@ export class WorkerPoseProvider implements PoseProvider {
   }
 
   process(img: ImageBgr, timestamp: number): Promise<FrameOut> {
+    // a dead worker never answers: fail at once instead of hanging the frame loop
+    if (this.failure) return Promise.reject(new Error(`pose worker crashed: ${this.failure.message}`));
     const id = this.nextId++;
     const data = img.data.buffer as ArrayBuffer;
     return new Promise((resolve, reject) => {
@@ -83,5 +90,14 @@ export class WorkerPoseProvider implements PoseProvider {
       this.ready.reject(err);
       this.ready = null;
     }
+  }
+
+  /** The worker itself crashed: stop it, fail everything in flight, and tell the owner to drop this provider. */
+  private die(err: Error): void {
+    if (this.failure) return;
+    this.failure = err;
+    this.worker.terminate();
+    this.rejectAll(err);
+    this.onDeath?.();
   }
 }
