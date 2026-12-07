@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Export the anatomical bone meshes of myo_sim's myofullbody as a compact GLB.
 
-Each bone mesh is transformed into the local frame of its nearest ancestor body
-that matches one of the 62 skeleton joints in fullbody_muscles_skin.glb, so the
-Three.js viewer can attach each bone mesh directly to the corresponding joint.
+Each bone mesh is assigned to its nearest ancestor body that matches one of the 62
+skeleton joints in fullbody_muscles_skin.glb. Vertices go from MuJoCo (Z-up) world
+coordinates into the skin's glTF (Y-up) world frame, fitted on the joint origins, and
+then into that joint's local frame, so the Three.js viewer can attach each bone mesh
+with an identity transform.
 """
 from __future__ import annotations
 
@@ -19,12 +21,48 @@ SKIN_GLB = ROOT / "browser/models/myosuite/fullbody_muscles_skin.glb"
 OUT_GLB = ROOT / "browser/models/myosuite/fullbody_bones.glb"
 
 
-def read_glb_joint_names(glb_path: pathlib.Path) -> set[str]:
+def read_glb_joint_world(glb_path: pathlib.Path) -> dict[str, np.ndarray]:
+    """Rest-pose world matrix (4x4) of every skin joint, in the GLB's glTF (Y-up) frame."""
     data = glb_path.read_bytes()
     json_len = struct.unpack_from("<I", data, 12)[0]
     gltf = json.loads(data[20 : 20 + json_len].decode("utf-8"))
-    joints = gltf["skins"][0]["joints"]
-    return {gltf["nodes"][i]["name"] for i in joints}
+    nodes = gltf["nodes"]
+    parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
+
+    def local(n: dict) -> np.ndarray:
+        if "matrix" in n:
+            return np.array(n["matrix"], dtype=float).reshape(4, 4).T
+        x, y, z, w = n.get("rotation", [0.0, 0.0, 0.0, 1.0])
+        rot = np.array([
+            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+        ])
+        m = np.eye(4)
+        m[:3, :3] = rot @ np.diag(n.get("scale", [1.0, 1.0, 1.0]))
+        m[:3, 3] = n.get("translation", [0.0, 0.0, 0.0])
+        return m
+
+    cache: dict[int, np.ndarray] = {}
+
+    def world(i: int) -> np.ndarray:
+        if i not in cache:
+            cache[i] = (world(parent[i]) @ local(nodes[i])) if i in parent else local(nodes[i])
+        return cache[i]
+
+    return {nodes[i]["name"]: world(i) for i in gltf["skins"][0]["joints"]}
+
+
+def fit_rigid(src: np.ndarray, dst: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
+    """Least-squares rotation R and translation t with dst ~= src @ R.T + t (Kabsch). Returns RMS residual."""
+    src_c, dst_c = src.mean(0), dst.mean(0)
+    h = (src - src_c).T @ (dst - dst_c)
+    u, _, vt = np.linalg.svd(h)
+    d = np.sign(np.linalg.det(vt.T @ u.T))
+    r = vt.T @ np.diag([1.0, 1.0, d]) @ u.T
+    t = dst_c - r @ src_c
+    resid = np.linalg.norm(src @ r.T + t - dst, axis=1)
+    return r, t, float(np.sqrt(np.mean(resid ** 2)))
 
 
 def nearest_joint_body(m: mujoco.MjModel, body_id: int, joint_names: set[str]) -> tuple[int, str]:
@@ -122,13 +160,17 @@ def write_glb(meshes_by_joint: dict[str, tuple[np.ndarray, np.ndarray]], out_pat
         fp.write(bin_bytes)
 
 
+MAX_FIT_RMS_M = 0.02  # reject the frame conversion if MuJoCo body origins do not line up with the skin joints
+
+
 def main() -> None:
     if not SKIN_GLB.exists():
         raise SystemExit(
             f"Skin GLB not found: {SKIN_GLB}\n"
             "Run 'npm run models:myosuite' in web_proto/ to download it, then re-run this export."
         )
-    joint_names = read_glb_joint_names(SKIN_GLB)
+    joint_world = read_glb_joint_world(SKIN_GLB)
+    joint_names = set(joint_world)
     m, d = myo_sim.load("myofullbody")
     mujoco.mj_forward(m, d)
 
@@ -137,6 +179,17 @@ def main() -> None:
         mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, b): b
         for b in range(1, m.nbody)
     }
+
+    # The skin is glTF Y-up while MuJoCo is Z-up. Both describe the same rest pose, so one rigid
+    # transform maps MuJoCo world coordinates into the skin's world frame. Fit it on the joint origins.
+    pairs = [(name, body_id_by_name[name]) for name in joint_names if name in body_id_by_name]
+    src = np.array([d.xpos[b] for _, b in pairs])
+    dst = np.array([joint_world[name][:3, 3] for name, _ in pairs])
+    rot, trans, rms = fit_rigid(src, dst)
+    print(f"MuJoCo -> skin frame fit on {len(pairs)} joint origins: RMS {rms * 1000:.2f} mm")
+    if rms > MAX_FIT_RMS_M:
+        raise SystemExit(f"Frame fit RMS {rms:.4f} m exceeds {MAX_FIT_RMS_M} m; joint names or poses do not match.")
+    joint_world_inv = {name: np.linalg.inv(mat) for name, mat in joint_world.items()}
 
     grouped_verts: dict[str, list[np.ndarray]] = {}
     grouped_faces: dict[str, list[np.ndarray]] = {}
@@ -148,9 +201,7 @@ def main() -> None:
             continue
         mesh_id = int(m.geom_dataid[g])
         body_id = int(m.geom_bodyid[g])
-        target_body_id, joint_name = nearest_joint_body(m, body_id, joint_names)
-        if joint_name in body_id_by_name:
-            target_body_id = body_id_by_name[joint_name]
+        _, joint_name = nearest_joint_body(m, body_id, joint_names)
 
         v_adr = int(m.mesh_vertadr[mesh_id])
         v_num = int(m.mesh_vertnum[mesh_id])
@@ -166,15 +217,12 @@ def main() -> None:
         g_mat = d.geom_xmat[g].reshape(3, 3)
         verts_world = verts_local @ g_mat.T + g_pos
 
-        if target_body_id > 0:
-            b_pos = d.xpos[target_body_id]
-            b_mat = d.xmat[target_body_id].reshape(3, 3)
-            verts_joint = (verts_world - b_pos) @ b_mat
-        else:
-            verts_joint = verts_world
+        # MuJoCo world -> skin world (Y-up), then -> the skin joint's local frame, where the GLB
+        # attaches the mesh with an identity transform.
+        verts_skin = verts_world @ rot.T + trans
+        inv = joint_world_inv[joint_name]
+        verts_joint = verts_skin @ inv[:3, :3].T + inv[:3, 3]
 
-        # Convert from MuJoCo Z-up to glTF Y-up? Wait: fullbody_muscles_skin.glb is Z-up per README,
-        # and glTF loaders keep coordinates as-is; keep exact MuJoCo body-local coordinates.
         base_v = vert_counts.get(joint_name, 0)
         grouped_verts.setdefault(joint_name, []).append(verts_joint)
         grouped_faces.setdefault(joint_name, []).append(faces + base_v)

@@ -303,6 +303,8 @@ async function loop(token: number): Promise<void> {
         if (person) {
           handleEvents(rules.update(person.angles));
           avatar?.updateFromAngles(person.angles);
+        } else {
+          avatar?.resetPose();
         }
 
         // real inference rate: completed frames per second, and the mean time per frame

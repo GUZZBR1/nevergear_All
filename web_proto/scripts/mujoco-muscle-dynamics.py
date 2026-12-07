@@ -80,11 +80,14 @@ def solve_sequence(seq: dict) -> dict:
     n_frames = len(seq["steps"])
     qpos_seq = np.tile(m.qpos0, (n_frames, 1))
     applied_frames = 0
+    held_frames = 0
     for f_idx, step in enumerate(seq["steps"]):
+        # Start from the previous frame so a frame without a detection holds the last valid pose.
+        # Resetting to the neutral pose here would create large velocity/acceleration spikes.
+        if f_idx > 0:
+            qpos_seq[f_idx] = qpos_seq[f_idx - 1]
         persons = extract_persons(step)
-        if not persons:
-            continue
-        angles = persons[0].get("angles", {})
+        angles = persons[0].get("angles", {}) if persons else {}
         any_applied = False
         for s2d_name, (_, scale, offset) in ANGLE_TO_JNT.items():
             if s2d_name not in jnt_qadr:
@@ -95,6 +98,8 @@ def solve_sequence(seq: dict) -> dict:
                 any_applied = True
         if any_applied:
             applied_frames += 1
+        else:
+            held_frames += 1
 
     if applied_frames == 0:
         raise ValueError("No pose angles found in sequence steps (checked step.result.contract and step.contract).")
@@ -198,6 +203,7 @@ def solve_sequence(seq: dict) -> dict:
         "fps": fps,
         "tracked_dofs": len(tracked_dofs),
         "applied_frames": applied_frames,
+        "held_frames": held_frames,
         "mean_relative_torque_residual": round(float(np.mean(residuals)), 5),
         "frames": frames_out,
     }
@@ -221,6 +227,7 @@ def run_self_test() -> None:
     assert extract_persons({"result": {"contract": 1}}) == [], "integer contract without persons should yield []"
     payload = solve_sequence({"fps": 30.0, "steps": steps})
     assert payload["applied_frames"] == 6, f"expected 6 applied frames, got {payload['applied_frames']}"
+    assert payload["held_frames"] == 0
     assert len(payload["frames"]) == 6
     a0 = payload["frames"][0]["activations"]
     a5 = payload["frames"][5]["activations"]
@@ -228,6 +235,12 @@ def run_self_test() -> None:
     for f in payload["frames"]:
         for val in f["activations"].values():
             assert 0.0 <= val <= 1.0, f"activation out of [0, 1]: {val}"
+
+    # A dropped detection in the middle must be held, not reset to neutral.
+    gap_steps = [steps[0], {"result": {"persons": []}}, steps[2]]
+    gap = solve_sequence({"fps": 30.0, "steps": gap_steps})
+    assert gap["held_frames"] == 1, f"expected 1 held frame, got {gap['held_frames']}"
+
     # a single frame must not reach np.gradient (it raises ValueError with fewer than 2 samples)
     single = solve_sequence({"fps": 30.0, "steps": steps[:1]})
     assert len(single["frames"]) == 1 and single["applied_frames"] == 1
@@ -240,7 +253,7 @@ def run_self_test() -> None:
         for val in f["activations"].values():
             assert np.isfinite(val) and 0.0 <= val <= 1.0, f"bad activation in filtered run: {val}"
     print(f"PASS mujoco-muscle-dynamics self-test (6 frames, frame0={len(a0)} active, frame5={len(a5)} active, "
-          f"1-frame ok, {len(long_steps)}-frame filtered ok)")
+          f"1-frame ok, {len(long_steps)}-frame filtered ok, 1 held frame ok)")
 
 
 def main() -> None:
@@ -251,12 +264,18 @@ def main() -> None:
         run_self_test()
         return
 
+    if not SEQ_PATH.exists():
+        raise SystemExit(
+            f"Input not found: {SEQ_PATH}. Provide a Sports2D sequence JSON there "
+            "(tests/fixtures is not tracked in git), or run with --self-test."
+        )
     seq = json.loads(SEQ_PATH.read_text(encoding="utf-8"))
     payload = solve_sequence(seq)
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(
         f"Solved {len(payload['frames'])} frames ({payload['applied_frames']} with poses, "
+        f"{payload['held_frames']} held, "
         f"{payload['tracked_dofs']} tracked DOFs) -> {OUT_PATH} "
         f"| mean rel torque residual: {payload['mean_relative_torque_residual']:.4f} "
         f"| active muscles frame 0: {len(payload['frames'][0]['activations'])}"
