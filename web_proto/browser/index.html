@@ -11,6 +11,9 @@
   #stage video { object-fit: fill; }
   aside { min-width: 340px; flex: 1; }
   button, select, input { font-size: 14px; padding: 6px 10px; margin-right: 6px; }
+  input[type=checkbox] { padding: 0; margin: 0 6px 0 0; vertical-align: middle; }
+  #perf { border-bottom: 1px solid #333; padding-bottom: 8px; margin-bottom: 8px; font-size: 14px; }
+  #perf select { margin-right: 10px; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.4; cursor: default; }
   table { border-collapse: collapse; width: 100%; margin-top: 8px; }
@@ -39,6 +42,34 @@
 </div>
 
 <aside>
+  <div id="perf">
+    <strong>Desempenho</strong>
+    <p>
+      Perfil: <select id="profile">
+        <option value="padrao">Padrão (paridade com o Python)</option>
+        <option value="fisioterapia">Fisioterapia · PC fraco</option>
+      </select>
+    </p>
+    <p>
+      Captura: <select id="resolution">
+        <option value="640x480">640x480</option>
+        <option value="480x360">480x360 (econômico)</option>
+      </select>
+      Detector a cada: <select id="detFreq">
+        <option value="1">1</option><option value="2">2</option><option value="4">4</option>
+        <option value="8">8</option><option value="15">15</option><option value="30">30</option>
+      </select> quadros
+    </p>
+    <p>
+      <label><input type="checkbox" id="singlePerson"> Só 1 pessoa (paciente principal)</label><br>
+      <label><input type="checkbox" id="adaptive"> Bbox pela pose entre detecções (margem 20 %, com fallback do detector)</label>
+    </p>
+    <p>
+      Inferência: <span id="fpsValue" class="big">0.0</span> quadros/s · <span id="msValue">–</span> ms por quadro
+    </p>
+    <p class="muted">Perfil e captura só mudam com a câmera parada; os demais ajustes valem na hora.</p>
+  </div>
+
   <h3>Ângulos articulares (pessoa 1)</h3>
   <table>
     <thead><tr><th>Articulação</th><th>D</th><th>E</th><th>ADM min–máx (D / E)</th><th>Simetria</th></tr></thead>

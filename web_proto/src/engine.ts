@@ -5,7 +5,8 @@
  */
 
 import {
-  ImageBgr, Box, Point, PoseTracker, RuntimeLike, SessionLike, createDetector, createPoseModel,
+  ADAPTIVE_BBOX_MARGIN, ImageBgr, Box, POSE_TO_BBOX_EXPANSION, Point, PoseTracker, RuntimeLike, SessionLike,
+  createDetector, createPoseModel,
 } from './rtmlib';
 import {
   AngleDict, OneEuroArray, PersonArrays, SortOptions, addShoulderNeckHipCoords, computeAnglesForPerson,
@@ -52,12 +53,19 @@ export interface BrowserConfig {
   };
 }
 
-export interface PersonOut {
-  id: number;
+/**
+ * Per-person contract read by the app (drawing, poseMath angles, rules). A pose provider only has to
+ * return this shape, so a lighter backend can replace the rtmlib port without touching the rest.
+ */
+export interface PersonPose {
   keypoints: Array<[number, number] | null>;
   scores: Array<number | null>;
   angles: Record<string, number | null>;
   visible_side: string;
+}
+
+export interface PersonOut extends PersonPose {
+  id: number;
 }
 
 export interface FrameOut {
@@ -87,6 +95,27 @@ export interface Runtimes {
   poseSession: SessionLike;
 }
 
+/** Options the app can change while running. Defaults are the config values and rtmlib's behaviour. */
+export interface EngineOptions {
+  /** Detector runs every N frames (pose runs on every frame). */
+  detFrequency: number;
+  /** Process only the main person: one detector box, one pose crop. */
+  singlePerson: boolean;
+  /** Bbox between detector runs from the valid keypoints with a ~20 % margin; detector fallback on low confidence. */
+  adaptive: boolean;
+  /** Side per person index, as the `visible_side` config: ['auto'], ['right'], ... */
+  visibleSide: string[];
+}
+
+export function defaultEngineOptions(cfg: BrowserConfig): EngineOptions {
+  return {
+    detFrequency: cfg.pose.det_frequency,
+    singlePerson: false,
+    adaptive: false,
+    visibleSide: Array.isArray(cfg.visible_side) ? cfg.visible_side.slice() : [cfg.visible_side],
+  };
+}
+
 export class PoseEngine {
   readonly tracker: PoseTracker;
   readonly namedIds: number[];
@@ -94,26 +123,49 @@ export class PoseEngine {
   readonly keypointNames: string[];
   readonly edges: number[][];
   readonly lrIdx: [number, number, number, number] | null;
+  private opts: EngineOptions;
 
-  constructor(readonly cfg: BrowserConfig, runtimes: Runtimes) {
+  constructor(readonly cfg: BrowserConfig, runtimes: Runtimes, options: Partial<EngineOptions> = {}) {
     if (cfg.pose.predict_displacement) {
       throw new Error('predict_displacement is not ported to the browser yet');
     }
     if (cfg.pose.match_by !== 'keypoints' && cfg.pose.match_by !== 'bbox') {
       throw new Error(`match_by ${cfg.pose.match_by} is not ported to the browser yet`);
     }
+    this.opts = { ...defaultEngineOptions(cfg), ...options };
     this.tracker = new PoseTracker(
       createDetector(runtimes.detectorSession, runtimes.rt),
       createPoseModel(runtimes.poseSession, runtimes.rt),
-      cfg.pose.det_frequency,
+      this.opts.detFrequency,
       false,
     );
+    this.applyTracking();
     this.namedIds = cfg.skeleton.named_ids;
     this.namedNames = cfg.skeleton.named_names;
     this.keypointNames = cfg.skeleton.keypoint_names;
     this.edges = cfg.skeleton.edges;
     const lr = cfg.skeleton.L_R_direction_idx;
     this.lrIdx = cfg.skeleton.has_toe_heel && lr ? [lr[0], lr[1], lr[2], lr[3]] : null;
+  }
+
+  /** Partial update, effective from the next frame. */
+  configure(options: Partial<EngineOptions>): void {
+    this.opts = { ...this.opts, ...options };
+    if (options.visibleSide) this.cfg.visible_side = options.visibleSide.slice();
+    this.applyTracking();
+  }
+
+  private applyTracking(): void {
+    const pose = this.cfg.pose;
+    this.tracker.detFrequency = Math.max(1, Math.trunc(this.opts.detFrequency));
+    this.tracker.options = {
+      singlePerson: this.opts.singlePerson,
+      adaptive: this.opts.adaptive,
+      margin: this.opts.adaptive ? ADAPTIVE_BBOX_MARGIN : POSE_TO_BBOX_EXPANSION,
+      minKeypointScore: pose.keypoint_likelihood_threshold,
+      minKeypointFraction: pose.keypoint_number_threshold,
+      minMeanScore: pose.average_likelihood_threshold,
+    };
   }
 
   meta(): MetaOut {
