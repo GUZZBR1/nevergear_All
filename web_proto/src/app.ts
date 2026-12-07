@@ -301,6 +301,8 @@ async function loop(token: number): Promise<void> {
         if (person) {
           handleEvents(rules.update(person.angles));
           avatar?.updateFromAngles(person.angles);
+        } else {
+          avatar?.resetPose();
         }
 
         // real inference rate: completed frames per second, and the mean time per frame
@@ -474,8 +476,12 @@ async function initAvatar(): Promise<void> {
       statusEl.textContent = "Modelo 3D MyoSuite opcional não baixado. Rode 'npm run models:myosuite' em web_proto/.";
       return;
     }
-    avatar = new MyoSuiteViewer(stage);
-    const info = await avatar.load();
+    const viewer = new MyoSuiteViewer(stage);
+    const info = await viewer.load();
+    // Publish the viewer only once it is ready, so a failed load is never treated as usable.
+    avatar = viewer;
+    // Apply any checkbox changes the user made while the model was still loading.
+    syncVis();
     statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
   } catch (err: unknown) {
     statusEl.textContent = `Erro ao carregar MyoSuite: ${(err as Error).message}`;
@@ -511,10 +517,26 @@ function playHeatmap(payload: MuscleDynamicsPayload): void {
   heatmapTimer = window.setInterval(apply, Math.max(33, Math.round(1000 / (payload.fps || 30))));
 }
 
+/** Minimal shape check so a malformed upload is reported instead of failing inside the playback timer. */
+function isMuscleDynamicsPayload(v: unknown): v is MuscleDynamicsPayload {
+  if (typeof v !== 'object' || v === null) return false;
+  const frames = (v as { frames?: unknown }).frames;
+  return Array.isArray(frames) && frames.every((f) =>
+    typeof f === 'object' && f !== null &&
+    typeof (f as { time?: unknown }).time === 'number' &&
+    typeof (f as { activations?: unknown }).activations === 'object');
+}
+
 $('heatmapFile').addEventListener('change', async () => {
   const file = $<HTMLInputElement>('heatmapFile').files?.[0];
   if (!file) return;
-  playHeatmap(JSON.parse(await file.text()) as MuscleDynamicsPayload);
+  try {
+    const payload: unknown = JSON.parse(await file.text());
+    if (!isMuscleDynamicsPayload(payload)) throw new Error('formato inesperado (esperado frames[].time e activations)');
+    playHeatmap(payload);
+  } catch (err: unknown) {
+    $('avatar-status').textContent = `Arquivo de mapa de calor inválido: ${(err as Error).message}`;
+  }
 });
 
 $('playSampleHeatmap').addEventListener('click', async () => {

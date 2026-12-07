@@ -21,12 +21,12 @@ const rots = anglesToJointRotations({
   trunk: 10,
   'left hip': null,
 });
-assert.ok(Math.abs(rots.femur_r[2] - Math.PI / 6) < 1e-12);
-assert.ok(Math.abs(rots.tibia_l[2] - (-Math.PI / 2)) < 1e-12);
-assert.ok(Math.abs(rots.talus_r[2]) < 1e-12);
-assert.ok(Math.abs(rots.humerus_r[2] - Math.PI / 4) < 1e-12);
-assert.ok(Math.abs(rots.ulna_l[2] - Math.PI / 3) < 1e-12);
-assert.ok(Math.abs(rots.torso[2] - (10 * Math.PI / 180)) < 1e-12);
+assert.ok(Math.abs(rots.femur_r[1] - Math.PI / 6) < 1e-12);
+assert.ok(Math.abs(rots.tibia_l[1] - (-Math.PI / 2)) < 1e-12);
+assert.ok(Math.abs(rots.talus_r[1]) < 1e-12);
+assert.ok(Math.abs(rots.humerus_r[1] - Math.PI / 4) < 1e-12);
+assert.ok(Math.abs(rots.ulna_l[1] - Math.PI / 3) < 1e-12);
+assert.ok(Math.abs(rots.torso[1] - (10 * Math.PI / 180)) < 1e-12);
 assert.equal(rots.femur_l, undefined);
 
 // 2. activationToColor
