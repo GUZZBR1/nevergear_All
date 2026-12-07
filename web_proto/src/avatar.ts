@@ -34,10 +34,11 @@ export function anglesToJointRotations(
   const lKnee = rad('left knee');
   if (lKnee !== null) out.tibia_l = [0, 0, -Math.max(0, lKnee)];
 
+  // Sports2D ankle is already 0 at neutral dorsiflexion: no offset
   const rAnkle = rad('right ankle');
-  if (rAnkle !== null) out.talus_r = [0, 0, rAnkle - 90 * DEG];
+  if (rAnkle !== null) out.talus_r = [0, 0, rAnkle];
   const lAnkle = rad('left ankle');
-  if (lAnkle !== null) out.talus_l = [0, 0, lAnkle - 90 * DEG];
+  if (lAnkle !== null) out.talus_l = [0, 0, lAnkle];
 
   const rShoulder = rad('right shoulder');
   if (rShoulder !== null) out.humerus_r = [0, 0, rShoulder];
@@ -49,8 +50,9 @@ export function anglesToJointRotations(
   const lElbow = rad('left elbow');
   if (lElbow !== null) out.ulna_l = [0, 0, Math.max(0, lElbow)];
 
+  // Sports2D trunk is measured from the horizontal: +90 deg when upright, so subtract 90 to make upright = 0
   const trunk = rad('trunk');
-  if (trunk !== null) out.torso = [0, 0, trunk];
+  if (trunk !== null) out.torso = [0, 0, trunk - 90 * DEG];
 
   return out;
 }
@@ -277,6 +279,27 @@ export class MyoSuiteViewer {
       const rest = this.restQuats.get(jointName);
       if (rest) joint.quaternion.copy(rest);
     }
+  }
+
+  /** Stops the render loop and frees GPU resources (geometries, materials, controls, renderer). */
+  dispose(): void {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.rootGroup.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry?.dispose();
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of materials) mat.dispose();
+    });
+    this.controls?.dispose();
+    this.renderer?.domElement.remove();
+    this.renderer?.dispose();
+    this.controls = null;
+    this.renderer = null;
+    this.ready = false;
   }
 
   applyMuscleHeatmap(activations: Record<string, number>): number {

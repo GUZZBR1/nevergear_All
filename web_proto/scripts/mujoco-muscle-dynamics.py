@@ -17,6 +17,7 @@ import json
 import pathlib
 import numpy as np
 from scipy.optimize import lsq_linear
+from scipy.signal import butter, sosfiltfilt
 import mujoco
 import myo_sim
 
@@ -30,8 +31,8 @@ ANGLE_TO_JNT = {
     "left hip": ("hip_flexion_l", np.pi / 180.0, 0.0),
     "right knee": ("knee_angle_r", np.pi / 180.0, 0.0),
     "left knee": ("knee_angle_l", np.pi / 180.0, 0.0),
-    "right ankle": ("ankle_angle_r", np.pi / 180.0, -90.0),
-    "left ankle": ("ankle_angle_l", np.pi / 180.0, -90.0),
+    "right ankle": ("ankle_angle_r", np.pi / 180.0, 0.0),
+    "left ankle": ("ankle_angle_l", np.pi / 180.0, 0.0),
     "right shoulder": ("elv_angle_r", np.pi / 180.0, 0.0),
     "left shoulder": ("elv_angle_l", np.pi / 180.0, 0.0),
     "right elbow": ("elbow_flexion_r", np.pi / 180.0, 0.0),
@@ -39,6 +40,10 @@ ANGLE_TO_JNT = {
 }
 
 LOAD_BODIES = ["femur_r", "tibia_r", "humerus_r", "ulna_r", "femur_l", "tibia_l", "humerus_l", "ulna_l", "torso"]
+
+# Sports2D ankle angles are already 0 deg at neutral dorsiflexion (standing fixture: ~0 deg), so no offset.
+# Smoothing: 4th-order Butterworth low-pass, sosfiltfilt (zero phase) needs n_frames > its padlen of 15.
+SOS_MIN_FRAMES = 15
 
 
 def extract_persons(step: dict) -> list[dict]:
@@ -96,15 +101,19 @@ def solve_sequence(seq: dict) -> dict:
     if applied_frames == 0:
         raise ValueError("No pose angles found in sequence steps (checked step.result.contract and step.contract).")
 
-    # Finite differences in tangent space (skip root freejoint 0..6, keep articulated joints).
-    # np.gradient needs at least 2 samples; with a single frame velocities and accelerations stay zero.
+    # Velocities and accelerations in tangent space (skip root freejoint 0..6, keep articulated joints).
+    # Unwrap removes +-180 deg jumps; the low-pass keeps differentiation from amplifying noise into cfrc_int.
+    # np.gradient needs >= 2 samples; with fewer, qvel_seq and qacc_seq stay zero.
     tracked_dofs = sorted(set(jnt_dadr.values()))
     qvel_seq = np.zeros((n_frames, m.nv))
     qacc_seq = np.zeros((n_frames, m.nv))
     if n_frames >= 2:
+        sos = butter(4, min(6.0, 0.45 * fps), btype="low", fs=fps, output="sos") if n_frames > SOS_MIN_FRAMES else None
         for s2d_name, qadr in jnt_qadr.items():
             dadr = jnt_dadr[s2d_name]
-            q = qpos_seq[:, qadr]
+            q = np.unwrap(qpos_seq[:, qadr])
+            if sos is not None:
+                q = sosfiltfilt(sos, q)
             qvel_seq[:, dadr] = np.gradient(q, dt)
             qacc_seq[:, dadr] = np.gradient(qvel_seq[:, dadr], dt)
 
@@ -202,7 +211,16 @@ def run_self_test() -> None:
     # a single frame must not reach np.gradient (it raises ValueError with fewer than 2 samples)
     single = solve_sequence({"fps": 30.0, "steps": steps[:1]})
     assert len(single["frames"]) == 1 and single["applied_frames"] == 1
-    print(f"PASS mujoco-muscle-dynamics self-test (6 frames, frame0={len(a0)} active, frame5={len(a5)} active, 1-frame ok)")
+
+    # longer ramp (> SOS_MIN_FRAMES) exercises the unwrap + sosfiltfilt path
+    long_steps = [{"result": {"contract": 1, "persons": [person(i * 3.0)]}} for i in range(SOS_MIN_FRAMES + 5)]
+    long_payload = solve_sequence({"fps": 30.0, "steps": long_steps})
+    assert len(long_payload["frames"]) == len(long_steps)
+    for f in long_payload["frames"]:
+        for val in f["activations"].values():
+            assert np.isfinite(val) and 0.0 <= val <= 1.0, f"bad activation in filtered run: {val}"
+    print(f"PASS mujoco-muscle-dynamics self-test (6 frames, frame0={len(a0)} active, frame5={len(a5)} active, "
+          f"1-frame ok, {len(long_steps)}-frame filtered ok)")
 
 
 def main() -> None:

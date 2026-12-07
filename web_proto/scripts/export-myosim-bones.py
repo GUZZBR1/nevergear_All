@@ -123,6 +123,11 @@ def write_glb(meshes_by_joint: dict[str, tuple[np.ndarray, np.ndarray]], out_pat
 
 
 def main() -> None:
+    if not SKIN_GLB.exists():
+        raise SystemExit(
+            f"Skin GLB not found: {SKIN_GLB}\n"
+            "Run 'npm run models:myosuite' in web_proto/ to download it, then re-run this export."
+        )
     joint_names = read_glb_joint_names(SKIN_GLB)
     m, d = myo_sim.load("myofullbody")
     mujoco.mj_forward(m, d)
@@ -151,6 +156,8 @@ def main() -> None:
         v_num = int(m.mesh_vertnum[mesh_id])
         f_adr = int(m.mesh_faceadr[mesh_id])
         f_num = int(m.mesh_facenum[mesh_id])
+        if v_num == 0 or f_num == 0:  # empty geom: nothing to draw, and v.min/v.max would fail on it
+            continue
         verts_local = m.mesh_vert[v_adr : v_adr + v_num].copy()
         faces = m.mesh_face[f_adr : f_adr + f_num].copy()
 
