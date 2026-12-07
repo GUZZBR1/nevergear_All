@@ -24,8 +24,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from Sports2D.realtime import FrameSession, default_config, get_engine, meta, process_frame
@@ -81,6 +81,7 @@ def index():
 
 
 _SOLVE_DYNAMICS = None
+DYNAMICS_EXECUTOR = ThreadPoolExecutor(max_workers=1)
 
 
 def _get_dynamics_solver():
@@ -96,7 +97,6 @@ def _get_dynamics_solver():
 
 @app.post('/api/dynamics')
 async def post_dynamics(request: Request):
-    from fastapi.responses import JSONResponse
     body = await request.json()
     if not isinstance(body, dict) or not isinstance(body.get('steps'), list) or not body['steps']:
         return JSONResponse({'error': 'steps must be a non-empty list'}, status_code=400)
@@ -106,7 +106,7 @@ async def post_dynamics(request: Request):
         return JSONResponse({'error': f'MuJoCo/myo_sim not installed: {exc.name}'}, status_code=501)
     loop = asyncio.get_running_loop()
     try:
-        payload = await loop.run_in_executor(EXECUTOR, lambda: solver(body))
+        payload = await loop.run_in_executor(DYNAMICS_EXECUTOR, lambda: solver(body))
     except ValueError as exc:
         return JSONResponse({'error': str(exc)}, status_code=400)
     return JSONResponse(payload)
