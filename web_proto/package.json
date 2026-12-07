@@ -5,8 +5,8 @@
   "description": "Sports2D pose and angles running fully in the browser (onnxruntime-web). Build with npm run build.",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "esbuild src/app.ts --bundle --format=esm --target=es2020 --outfile=browser/app.js --sourcemap && node scripts/copy-ort.mjs",
-    "test": "node tests/check-oneeuro.mjs && node tests/check-rules.mjs && node tests/check-angles.mjs && node tests/check-detector-pose.mjs && node tests/check-pipeline.mjs",
+    "build": "esbuild src/app.ts src/worker.ts --bundle --format=esm --target=es2020 --outdir=browser --sourcemap && node scripts/copy-ort.mjs",
+    "test": "node tests/check-oneeuro.mjs && node tests/check-rules.mjs && node tests/check-angles.mjs && node tests/check-detector-pose.mjs && node tests/check-pipeline.mjs && node tests/check-tracking.mjs",
     "e2e": "node tests/e2e-browser.mjs"
   },
   "license": "BSD-3-Clause",

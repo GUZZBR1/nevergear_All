@@ -1,15 +1,15 @@
 /*
- * Browser app: webcam -> PoseEngine (onnxruntime-web, WebGPU with WASM fallback) -> overlay, angle
- * panel, physiotherapy rules and feedback. Same UI as the WebSocket prototype (web_proto/index.html),
- * no server needed for inference.
+ * Browser app: webcam -> PoseProvider (pose engine in a Web Worker, see worker.ts) -> overlay, angle
+ * panel, physiotherapy rules and feedback. This thread only captures frames and draws; inference runs
+ * in the worker, so the page and the canvas keep responding on weak PCs.
  */
 
-import * as ort from 'onnxruntime-web';
-import { BrowserConfig, FrameOut, FrameSession, PoseEngine } from './engine';
-import { ImageBgr, RuntimeLike, SessionLike } from './rtmlib';
+import { BrowserConfig, EngineOptions, FrameOut, PersonPose } from './engine';
+import { ImageBgr } from './rtmlib';
 import { MotionRules, RuleEvent, limbSymmetry } from './rules';
+import { PoseProvider } from './provider';
+import { WorkerPoseProvider } from './workerClient';
 
-const CAPTURE_W = 640, CAPTURE_H = 480;
 const JOINT_PT: Record<string, string> = {
   ankle: 'Tornozelo', knee: 'Joelho', hip: 'Quadril', shoulder: 'Ombro', elbow: 'Cotovelo', wrist: 'Punho',
 };
@@ -17,63 +17,107 @@ const VERTEX: Record<string, string> = {
   ankle: 'Ankle', knee: 'Knee', hip: 'Hip', shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist',
 };
 const SIDE_PREFIX: Record<string, string> = { right: 'R', left: 'L' };
-const PERSON_COLORS = ['#3498db', '#e67e22', '#9b59b6', '#1abc9c'];
+/** Physiotherapy profile: detector every 15 frames (the config value stays the default elsewhere). */
+const PHYSIO_DET_FREQUENCY = 15;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const video = $<HTMLVideoElement>('video');
 const overlay = $<HTMLCanvasElement>('overlay');
 const octx = overlay.getContext('2d') as CanvasRenderingContext2D;
 const capture = document.createElement('canvas');
-capture.width = CAPTURE_W;
-capture.height = CAPTURE_H;
 const cctx = capture.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
 
-let engine: PoseEngine | null = null;
+let captureW = 640, captureH = 480;
+function setCaptureSize(width: number, height: number): void {
+  captureW = width;
+  captureH = height;
+  capture.width = width;
+  capture.height = height;
+  overlay.width = width;
+  overlay.height = height;
+}
+setCaptureSize(640, 480);
+
 let config: BrowserConfig | null = null;
-let session = new FrameSession();
+let provider: PoseProvider | null = null;
+let providerReady: Promise<PoseProvider> | null = null;
 let rules: MotionRules | null = null;
 let stream: MediaStream | null = null;
 let running = false;
+/** Side chosen in the selector; null keeps the config default (one side per person index). */
+let visibleSide: string[] | null = null;
 let fpsCount = 0, fpsSince = performance.now(), fps = 0;
+let msSum = 0, msCount = 0;
+let lastBackend = '';
 
-// ---------------------------------------------------------------- runtime (onnxruntime-web)
-/** WebGPU when the browser exposes an adapter, otherwise WASM. */
-async function pickProviders(): Promise<Array<'webgpu' | 'wasm'>> {
-  const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-  if (!gpu) return ['wasm'];
-  try {
-    return (await gpu.requestAdapter()) ? ['webgpu', 'wasm'] : ['wasm'];
-  } catch {
-    return ['wasm'];
-  }
+// ---------------------------------------------------------------- profiles and settings
+type Profile = 'padrao' | 'fisioterapia';
+
+interface Settings {
+  resolution: string; // '640x480' or '480x360'
+  detFrequency: number;
+  singlePerson: boolean;
+  adaptive: boolean;
 }
 
-async function loadModels(cfg: BrowserConfig): Promise<{ rt: RuntimeLike; detectorSession: SessionLike; poseSession: SessionLike; backend: string }> {
-  ort.env.wasm.wasmPaths = './ort/';
-  // threads need cross-origin isolation (COOP/COEP headers, set by web_proto/server.py for /browser)
-  ort.env.wasm.numThreads = crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
-  const modelBase = './models/';
-  const providers = await pickProviders();
-  const create = (file: string) => ort.InferenceSession.create(modelBase + file, { executionProviders: providers });
-  const detectorSession = await create(cfg.models.detector.file.replace('models/', ''));
-  const poseSession = await create(cfg.models.pose.file.replace('models/', ''));
+/** 'padrao' = config values, the parity setup of the tests. 'fisioterapia' = weak PC profile. */
+function profileSettings(profile: Profile, cfg: BrowserConfig): Settings {
+  if (profile === 'fisioterapia') {
+    return { resolution: '480x360', detFrequency: PHYSIO_DET_FREQUENCY, singlePerson: true, adaptive: true };
+  }
+  return { resolution: '640x480', detFrequency: cfg.pose.det_frequency, singlePerson: false, adaptive: false };
+}
+
+function readSettings(): Settings {
   return {
-    rt: ort as unknown as RuntimeLike,
-    detectorSession: detectorSession as unknown as SessionLike,
-    poseSession: poseSession as unknown as SessionLike,
-    backend: `${providers[0]}, ${ort.env.wasm.numThreads} thread(s)`,
+    resolution: $<HTMLSelectElement>('resolution').value,
+    detFrequency: Number($<HTMLSelectElement>('detFreq').value),
+    singlePerson: $<HTMLInputElement>('singlePerson').checked,
+    adaptive: $<HTMLInputElement>('adaptive').checked,
   };
 }
 
+function writeSettings(s: Settings): void {
+  const freq = $<HTMLSelectElement>('detFreq');
+  if (!Array.from(freq.options).some((o) => o.value === String(s.detFrequency))) {
+    freq.add(new Option(String(s.detFrequency), String(s.detFrequency)));
+  }
+  $<HTMLSelectElement>('resolution').value = s.resolution;
+  freq.value = String(s.detFrequency);
+  $<HTMLInputElement>('singlePerson').checked = s.singlePerson;
+  $<HTMLInputElement>('adaptive').checked = s.adaptive;
+}
+
+function engineOptions(s: Settings): Partial<EngineOptions> {
+  return { detFrequency: s.detFrequency, singlePerson: s.singlePerson, adaptive: s.adaptive };
+}
+
+function sideOption(): Partial<EngineOptions> {
+  return visibleSide ? { visibleSide } : {};
+}
+
+/** Runtime options go to the worker live; the resolution is applied when the camera starts. */
+function pushOptions(): void {
+  provider?.configure({ ...engineOptions(readSettings()), ...sideOption() });
+}
+
+function setRunningUi(on: boolean): void {
+  $('start').toggleAttribute('disabled', on);
+  $('stop').toggleAttribute('disabled', !on);
+  $('resolution').toggleAttribute('disabled', on);
+  $('profile').toggleAttribute('disabled', on);
+}
+
+// ---------------------------------------------------------------- main subject
 /** Main subject. Keeps the same index while it stays tracked with enough keypoints (the tracker keeps
  * indices stable across frames); otherwise picks the person with the largest keypoint span. */
 let primaryIdx: number | null = null;
-function primaryPerson(out: FrameOut): FrameOut['persons'][number] | undefined {
-  const usable = (p: FrameOut['persons'][number]) => p.keypoints.filter((k) => k !== null).length >= 5;
+function primaryPerson(out: FrameOut): PersonPose | undefined {
+  const usable = (p: PersonPose) => p.keypoints.filter((k) => k !== null).length >= 5;
   if (primaryIdx !== null && out.persons[primaryIdx] && usable(out.persons[primaryIdx])) {
     return out.persons[primaryIdx];
   }
-  let best: FrameOut['persons'][number] | undefined;
+  let best: PersonPose | undefined;
   let bestArea = -1;
   out.persons.forEach((person, i) => {
     if (!usable(person)) return;
@@ -92,15 +136,15 @@ function scoreColor(s: number | null): string {
   return s >= 0.7 ? '#2ecc71' : s >= 0.5 ? '#f1c40f' : '#e74c3c';
 }
 
-function draw(out: FrameOut, main: FrameOut['persons'][number] | undefined): void {
-  if (!engine) return;
+function draw(out: FrameOut, main: PersonPose | undefined): void {
+  if (!config) return;
   octx.clearRect(0, 0, overlay.width, overlay.height);
-  const names = engine.keypointNames;
+  const names = config.skeleton.keypoint_names;
   out.persons.forEach((person) => {
     const isMain = person === main;
     octx.lineWidth = isMain ? 3 : 1.5;
     octx.strokeStyle = isMain ? '#3498db' : '#95a5a6';
-    for (const [a, b] of engine!.edges) {
+    for (const [a, b] of config!.skeleton.edges) {
       const A = person.keypoints[a], B = person.keypoints[b];
       if (!A || !B || person.scores[a] === null || person.scores[b] === null) continue;
       octx.beginPath();
@@ -132,7 +176,7 @@ function fmt(v: number | null | undefined): string {
   return v === null || v === undefined ? '–' : `${v.toFixed(1)}°`;
 }
 
-function updatePanel(person: FrameOut['persons'][number] | undefined): void {
+function updatePanel(person: PersonPose | undefined): void {
   const tbody = $('angles');
   if (!person || !rules) {
     tbody.innerHTML = '<tr><td colspan="5" class="muted">Sem pessoa detectada</td></tr>';
@@ -203,31 +247,46 @@ function rgbaToBgr(rgba: Uint8ClampedArray, width: number, height: number): Uint
 }
 
 async function loop(): Promise<void> {
-  if (!running || !engine || !rules) return;
-  if (video.readyState >= 2) {
-    cctx.drawImage(video, 0, 0, CAPTURE_W, CAPTURE_H);
-    const rgba = cctx.getImageData(0, 0, CAPTURE_W, CAPTURE_H).data;
-    const img: ImageBgr = { data: rgbaToBgr(rgba, CAPTURE_W, CAPTURE_H), width: CAPTURE_W, height: CAPTURE_H };
-    const out = await engine.processFrame(img, session, performance.now() / 1000);
-    const person = primaryPerson(out);
-    draw(out, person);
-    updatePanel(person);
-    if (person) handleEvents(rules.update(person.angles));
-    fpsCount += 1;
-    const now = performance.now();
-    if (now - fpsSince >= 1000) {
-      fps = (fpsCount * 1000) / (now - fpsSince);
-      fpsCount = 0;
-      fpsSince = now;
+  if (!running || !provider || !rules) return;
+  try {
+    if (video.readyState >= 2) {
+      cctx.drawImage(video, 0, 0, captureW, captureH);
+      const rgba = cctx.getImageData(0, 0, captureW, captureH).data;
+      const img: ImageBgr = { data: rgbaToBgr(rgba, captureW, captureH), width: captureW, height: captureH };
+      const out = await provider.process(img, performance.now() / 1000);
+      if (!running) return;
+      const person = primaryPerson(out);
+      draw(out, person);
+      updatePanel(person);
+      if (person) handleEvents(rules.update(person.angles));
+
+      // real inference rate: completed frames per second, and the mean time per frame
+      fpsCount += 1;
+      msSum += out.processing_ms;
+      msCount += 1;
+      const now = performance.now();
+      if (now - fpsSince >= 1000) {
+        fps = (fpsCount * 1000) / (now - fpsSince);
+        $('fpsValue').textContent = fps.toFixed(1);
+        $('msValue').textContent = (msSum / msCount).toFixed(0);
+        fpsCount = 0;
+        msSum = 0;
+        msCount = 0;
+        fpsSince = now;
+      }
+      const s = readSettings();
+      $('status').textContent = `Pessoas: ${out.persons.length} · lado visível: ${person?.visible_side ?? '–'} · ` +
+        `inferência: ${out.processing_ms} ms · ${fps.toFixed(1)} quadros/s · ${lastBackend} · ` +
+        `${captureW}x${captureH} · detector a cada ${s.detFrequency} · ${s.singlePerson ? '1 pessoa' : 'várias pessoas'}`;
     }
-    $('status').textContent = `Pessoas: ${out.persons.length} · lado visível: ${person?.visible_side ?? '–'} · ` +
-      `inferência: ${out.processing_ms} ms · ${fps.toFixed(1)} quadros/s · ${lastBackend}`;
+  } catch (err) {
+    stop();
+    $('status').textContent = `Erro na inferência: ${(err as Error).message}`;
+    return;
   }
   // next frame only after this one is done: no queue builds up
   window.requestAnimationFrame(() => { void loop(); });
 }
-
-let lastBackend = '';
 
 // ---------------------------------------------------------------- setup and controls
 function setRepControls(cfg: BrowserConfig): void {
@@ -244,28 +303,44 @@ function makeRules(): MotionRules {
   return new MotionRules({ angle, low, high }, {});
 }
 
+const configReady: Promise<BrowserConfig> = fetch('./data/config.json')
+  .then((r) => r.json() as Promise<BrowserConfig>)
+  .then((cfg) => {
+    config = cfg;
+    setRepControls(cfg);
+    writeSettings(profileSettings(($<HTMLSelectElement>('profile').value as Profile), cfg));
+    return cfg;
+  });
+configReady.catch((err: unknown) => { $('status').textContent = `Erro ao carregar a configuração: ${(err as Error).message}`; });
+
+/** The worker is created once and keeps the models; it is reused by every start. */
+function getProvider(cfg: BrowserConfig): Promise<PoseProvider> {
+  if (!providerReady) {
+    providerReady = WorkerPoseProvider.create(cfg)
+      .then(({ provider: p, backend }) => { lastBackend = backend; return p; })
+      .catch((err: unknown) => { providerReady = null; throw err; });
+  }
+  return providerReady;
+}
+
 async function start(): Promise<void> {
   if (running) return;
   $('status').textContent = 'Carregando modelos...';
-  if (!config) {
-    config = (await (await fetch('./data/config.json')).json()) as BrowserConfig;
-    setRepControls(config);
-  }
-  if (!engine) {
-    const models = await loadModels(config);
-    lastBackend = models.backend;
-    engine = new PoseEngine(config, models);
-  }
-  stream = await navigator.mediaDevices.getUserMedia({ video: { width: CAPTURE_W, height: CAPTURE_H }, audio: false });
+  const cfg = await configReady;
+  const s = readSettings();
+  const p = await getProvider(cfg);
+  p.configure({ ...engineOptions(s), ...sideOption() });
+  provider = p;
+
+  const [w, h] = s.resolution.split('x').map(Number);
+  setCaptureSize(w, h);
+  stream = await navigator.mediaDevices.getUserMedia({ video: { width: w, height: h }, audio: false });
   video.srcObject = stream;
   await video.play();
-  overlay.width = CAPTURE_W;
-  overlay.height = CAPTURE_H;
-  session = new FrameSession();
+  p.reset();
   rules = makeRules();
   running = true;
-  $('start').toggleAttribute('disabled', true);
-  $('stop').toggleAttribute('disabled', false);
+  setRunningUi(true);
   void loop();
 }
 
@@ -274,8 +349,7 @@ function stop(): void {
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
   octx.clearRect(0, 0, overlay.width, overlay.height);
-  $('start').toggleAttribute('disabled', false);
-  $('stop').toggleAttribute('disabled', true);
+  setRunningUi(false);
   $('status').textContent = 'Parado.';
 }
 
@@ -285,18 +359,28 @@ $('start').addEventListener('click', () => {
 $('stop').addEventListener('click', stop);
 $('reset').addEventListener('click', () => {
   rules = makeRules();
-  session = new FrameSession();
+  provider?.reset();
   primaryIdx = null;
   $('reps').textContent = '0';
   updatePanel(undefined);
 });
 $('side').addEventListener('change', () => {
-  if (config) config.visible_side = [$<HTMLSelectElement>('side').value];
-  session = new FrameSession();
+  visibleSide = [$<HTMLSelectElement>('side').value];
+  provider?.configure(sideOption());
+  provider?.reset();
   primaryIdx = null;
   rules = makeRules();
   $('reps').textContent = '0';
 });
+$('profile').addEventListener('change', () => {
+  void configReady.then((cfg) => {
+    writeSettings(profileSettings($<HTMLSelectElement>('profile').value as Profile, cfg));
+    pushOptions();
+  }, () => undefined);
+});
+for (const id of ['detFreq', 'singlePerson', 'adaptive']) {
+  $(id).addEventListener('change', pushOptions);
+}
 $('repAngle').addEventListener('change', () => { rules = makeRules(); $('reps').textContent = '0'; });
 $('repLow').addEventListener('change', () => { rules = makeRules(); $('reps').textContent = '0'; });
 $('repHigh').addEventListener('change', () => { rules = makeRules(); $('reps').textContent = '0'; });

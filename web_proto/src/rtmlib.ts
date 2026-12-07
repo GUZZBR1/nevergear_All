@@ -50,6 +50,10 @@ export const BBOX_PADDING = 1.25;         // rtmlib bbox_xyxy2cs padding for the
 export const POSE_TO_BBOX_EXPANSION = 1.25;
 export const TRACKER_MIN_AREA = 1000;
 export const TRACKER_THR = 0.3;
+/** Adaptive tracking (browser-only option): bbox from the valid keypoints with ~20 % margin. */
+export const ADAPTIVE_BBOX_MARGIN = 1.2;
+/** Single-person mode: minimum IoU for a detector box to be the main person of the previous frame. */
+export const MAIN_PERSON_MIN_IOU = 0.1;
 
 // ---------------------------------------------------------------- image helpers
 /**
@@ -331,11 +335,41 @@ export function computeIou(a: Box, b: Box): number {
   return inter / union;
 }
 
+/**
+ * Tracking behaviour beyond rtmlib, for weak PCs. RTMLIB_TRACKING is what rtmlib does (the parity tests
+ * depend on it): every option below is off in it.
+ */
+export interface TrackingOptions {
+  /** Keep only the main subject: one detector box is chosen before pose estimation. */
+  singlePerson: boolean;
+  /**
+   * Between detector runs, the next bbox comes from the valid keypoints (score >= minKeypointScore) with
+   * `margin`. When no person is confident any more, the detector runs on the next frame (fallback).
+   */
+  adaptive: boolean;
+  /** Bbox expansion around the keypoints (rtmlib pose_to_bbox: 1.25). */
+  margin: number;
+  minKeypointScore: number;   // config pose.keypoint_likelihood_threshold
+  minKeypointFraction: number; // config pose.keypoint_number_threshold
+  minMeanScore: number;       // config pose.average_likelihood_threshold
+}
+
+export const RTMLIB_TRACKING: TrackingOptions = {
+  singlePerson: false,
+  adaptive: false,
+  margin: POSE_TO_BBOX_EXPANSION,
+  minKeypointScore: 0.3,
+  minKeypointFraction: 0.3,
+  minMeanScore: 0.5,
+};
+
 export class PoseTracker {
   frameCnt = 0;
   nextId = 0;
   bboxesLastFrame: Box[] = [];
   trackIdsLastFrame: number[] = [];
+  options: TrackingOptions = RTMLIB_TRACKING;
+  private needDetection = false;
 
   constructor(
     private readonly detector: DetectorModel,
@@ -350,6 +384,7 @@ export class PoseTracker {
     this.nextId = 0;
     this.bboxesLastFrame = [];
     this.trackIdsLastFrame = [];
+    this.needDetection = false;
   }
 
   private trackByIou(bbox: Box, bboxesLast: Box[], idsLast: number[]): number {
@@ -371,17 +406,85 @@ export class PoseTracker {
     return -1;
   }
 
+  /** Bbox for the next frame from one person's keypoints; null when adaptive mode has too few valid ones. */
+  private bboxOf(kpts: Point[], scores: number[]): Box | null {
+    const o = this.options;
+    if (!o.adaptive) return poseToBbox(kpts, o.margin);
+    const valid = kpts.filter((p, k) => scores[k] >= o.minKeypointScore && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+    if (valid.length < 3) return null;
+    const box = poseToBbox(valid, o.margin);
+    return box[2] - box[0] >= 2 && box[3] - box[1] >= 2 ? box : null;
+  }
+
+  /** Same test as thresholdPerson (poseMath.ts): enough keypoints above the threshold, and a good mean. */
+  private isConfident(scores: number[]): boolean {
+    const o = this.options;
+    const good = scores.filter((s) => s >= o.minKeypointScore);
+    const mean = good.length > 0 ? good.reduce((a, b) => a + b, 0) / good.length : 0;
+    return good.length >= scores.length * o.minKeypointFraction && mean >= o.minMeanScore;
+  }
+
+  /**
+   * Single-person mode: the detector box that overlaps the main person of the last frame (same identity,
+   * so background people do not take over); without one, the largest box, weighted towards the centre.
+   */
+  private selectMainBox(boxes: Box[], width: number, height: number, fromDetector: boolean): Box[] {
+    if (boxes.length <= 1) return boxes;
+    // identity only exists for a fresh detection: cached boxes are the previous frame's own list
+    const previous = fromDetector ? this.bboxesLastFrame[0] : undefined;
+    if (previous) {
+      let best = -1, bestIou = MAIN_PERSON_MIN_IOU;
+      boxes.forEach((b, i) => {
+        const iou = computeIou(b, previous);
+        if (iou > bestIou) { bestIou = iou; best = i; }
+      });
+      if (best >= 0) return [boxes[best]];
+    }
+    const halfDiagonal = Math.hypot(width / 2, height / 2);
+    let best = 0, bestScore = -Infinity;
+    boxes.forEach((b, i) => {
+      const area = (b[2] - b[0]) * (b[3] - b[1]);
+      const offCentre = Math.hypot((b[0] + b[2]) / 2 - width / 2, (b[1] + b[3]) / 2 - height / 2) / halfDiagonal;
+      const score = area / (1 + offCentre);
+      if (score > bestScore) { bestScore = score; best = i; }
+    });
+    return [boxes[best]];
+  }
+
+  /** Changes take effect from the next frame; use reset() too when the stream or resolution changes. */
+  setOptions(partial: Partial<TrackingOptions>): void {
+    this.options = { ...this.options, ...partial };
+  }
+
   async call(img: ImageBgr): Promise<{ keypoints: Point[][]; scores: number[][] }> {
+    const o = this.options;
     let bboxes: Box[];
-    if (this.frameCnt % this.detFrequency === 0) {
+    let fromDetector = false;
+    if (this.needDetection || this.frameCnt % this.detFrequency === 0) {
       bboxes = await this.detector.detect(img);
+      this.needDetection = false;
+      fromDetector = true;
     } else {
       bboxes = this.bboxesLastFrame;
     }
+    // applied on every frame, also to cached boxes, so turning singlePerson on between detections takes effect at once
+    if (o.singlePerson) bboxes = this.selectMainBox(bboxes, img.width, img.height, fromDetector);
+    if (bboxes.length === 0 && (o.adaptive || o.singlePerson)) {
+      // nothing to crop: skip the pose model (rtmlib would crop the whole image) and look again next frame
+      this.bboxesLastFrame = [];
+      this.needDetection = true;
+      this.frameCnt += 1;
+      return { keypoints: [], scores: [] };
+    }
     let { keypoints, scores } = await this.pose.estimate(img, bboxes);
+    if (o.adaptive) this.needDetection = !keypoints.some((_, p) => this.isConfident(scores[p]));
 
     if (!this.tracking && this.detFrequency !== 1) {
-      this.bboxesLastFrame = keypoints.map((kpts) => poseToBbox(kpts));
+      this.bboxesLastFrame = [];
+      keypoints.forEach((kpts, p) => {
+        const bbox = this.bboxOf(kpts, scores[p]);
+        if (bbox) this.bboxesLastFrame.push(bbox);
+      });
     } else {
       if (this.trackIdsLastFrame.length === 0) {
         this.nextId = this.bboxesLastFrame.length;
@@ -391,8 +494,8 @@ export class PoseTracker {
       const idsLast = this.trackIdsLastFrame.slice();
       const bboxesCurrent: Box[] = [];
       const idsCurrent: number[] = [];
-      for (const kpts of keypoints) {
-        const bbox = poseToBbox(kpts);
+      for (let p = 0; p < keypoints.length; p++) {
+        const bbox = this.bboxOf(keypoints[p], scores[p]) ?? poseToBbox(keypoints[p], o.margin);
         const trackId = this.trackByIou(bbox, bboxesLast, idsLast);
         if (trackId > -1) {
           idsCurrent.push(trackId);
@@ -410,6 +513,7 @@ export class PoseTracker {
       }
       this.bboxesLastFrame = bboxesCurrent;
     }
+    if (o.adaptive && this.bboxesLastFrame.length === 0) this.needDetection = true;
     this.frameCnt += 1;
     return { keypoints, scores };
   }
