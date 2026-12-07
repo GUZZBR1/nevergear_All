@@ -131,6 +131,27 @@ export function matchMuscleMeshes(actuatorName: string, meshNames: string[]): st
   return [];
 }
 
+export type BodyRegion = 'all' | 'upper' | 'core' | 'lower';
+
+/** Classify a BodyParts3D muscle mesh name into upper, core, or lower body region. */
+export function classifyMuscleRegion(meshName: string): Exclude<BodyRegion, 'all'> {
+  const n = meshName.replace(/_/g, ' ');
+  if (/deltoid|biceps brachii|triceps brachii|brachialis|brachioradialis|pectoralis|supraspinatus|infraspinatus|subscapularis|teres|coracobrachialis|pronator|supinator|flexor carpi|extensor carpi|hand|finger|thumb|pollicis|digitorum|lumbrical|interosse|anconeus|serratus/i.test(n)) {
+    return 'upper';
+  }
+  if (/femur|femoris|vastus|gluteus|gastrocnemius|soleus|tibialis|fibularis|peroneus|gracilis|sartorius|adductor|pectineus|piriformis|obturator|gemellus|quadratus femoris|popliteus|plantaris|semimembranosus|semitendinosus|foot|hallucis|pedal|toe/i.test(n)) {
+    return 'lower';
+  }
+  return 'core';
+}
+
+export interface AnatomyPick {
+  kind: 'muscle' | 'bone';
+  name: string;
+  activation?: number;
+  jointLoadN?: number;
+}
+
 export interface MuscleDynamicsFrame {
   time: number;
   activations: Record<string, number>;
@@ -153,10 +174,15 @@ export class MyoSuiteViewer {
   private joints = new Map<string, THREE.Object3D>();
   private restQuats = new Map<string, THREE.Quaternion>();
   private muscleMeshes = new Map<string, THREE.Mesh>();
+  private meshActivations = new Map<string, number>();
+  private lastJointLoads: Record<string, number> = {};
+  private regionFilter: BodyRegion = 'all';
+  private showMusclesFlag = true;
   private skinMesh: THREE.Mesh | null = null;
   private rootGroup = new THREE.Group();
   private rafId: number | null = null;
   private ready = false;
+  private pickCb: ((pick: AnatomyPick) => void) | null = null;
 
   constructor(private container: HTMLElement) {
     const w = Math.max(container.clientWidth, 320);
@@ -182,6 +208,7 @@ export class MyoSuiteViewer {
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
       this.controls.target.set(0, 0.95, 0);
       this.controls.update();
+      this.renderer.domElement.addEventListener('click', (ev) => this.handleClick(ev));
     } catch {
       this.renderer = null;
       container.textContent = 'WebGL indisponível neste ambiente.';
@@ -252,10 +279,49 @@ export class MyoSuiteViewer {
     tick();
   }
 
+  onSelect(cb: (pick: AnatomyPick) => void): void {
+    this.pickCb = cb;
+  }
+
+  private handleClick(ev: MouseEvent): void {
+    if (!this.renderer || !this.pickCb || !this.ready) return;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+      -((ev.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, this.camera);
+    const targets: THREE.Object3D[] = [];
+    for (const m of this.muscleMeshes.values()) if (m.visible) targets.push(m);
+    for (const j of this.joints.values()) {
+      for (const c of j.children) if (c.name.startsWith('bone_') && c.visible) targets.push(c);
+    }
+    const hits = ray.intersectObjects(targets, false);
+    if (!hits.length) return;
+    const obj = hits[0].object;
+    if (obj.name.startsWith('bone_')) {
+      const jointName = obj.name.slice(5);
+      this.pickCb({ kind: 'bone', name: jointName, jointLoadN: this.lastJointLoads[jointName] });
+    } else {
+      const raw = (typeof obj.userData?.name === 'string' && obj.userData.name) ? obj.userData.name : obj.name;
+      const clean = raw.replace(/\s*\[FJ[^\]]+\]/g, '').replace(/_/g, ' ').trim();
+      this.pickCb({ kind: 'muscle', name: clean, activation: this.meshActivations.get(raw) });
+    }
+  }
+
+  setRegionFilter(region: BodyRegion): void {
+    this.regionFilter = region;
+    for (const [name, m] of this.muscleMeshes.entries()) {
+      m.visible = this.showMusclesFlag && (region === 'all' || classifyMuscleRegion(name) === region);
+    }
+  }
+
   setVisibility(opts: { skin?: boolean; muscles?: boolean; bones?: boolean }): void {
     if (opts.skin !== undefined && this.skinMesh) this.skinMesh.visible = opts.skin;
     if (opts.muscles !== undefined) {
-      for (const m of this.muscleMeshes.values()) m.visible = opts.muscles;
+      this.showMusclesFlag = opts.muscles;
+      this.setRegionFilter(this.regionFilter);
     }
     if (opts.bones !== undefined) {
       for (const j of this.joints.values()) {
@@ -310,8 +376,11 @@ export class MyoSuiteViewer {
     this.renderer = null;
     this.ready = false;
   }
-  applyMuscleHeatmap(activations: Record<string, number>): number {
+
+  applyMuscleHeatmap(activations: Record<string, number>, jointLoadsN?: Record<string, number>): number {
     if (!this.ready) return 0;
+    if (jointLoadsN) this.lastJointLoads = jointLoadsN;
+    this.meshActivations.clear();
     const allMeshNames = Array.from(this.muscleMeshes.keys());
     const meshScores = new Map<string, number>();
 
@@ -326,6 +395,7 @@ export class MyoSuiteViewer {
     let colored = 0;
     for (const [mName, mesh] of this.muscleMeshes.entries()) {
       const score = meshScores.get(mName) ?? 0;
+      this.meshActivations.set(mName, score);
       const [r, g, b] = activationToColor(score);
       if (!mesh.userData._heatmapMat) {
         const mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 });

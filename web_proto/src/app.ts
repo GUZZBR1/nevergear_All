@@ -9,7 +9,7 @@ import { ImageBgr } from './rtmlib';
 import { MotionRules, RuleEvent, limbSymmetry } from './rules';
 import { PoseProvider } from './provider';
 import { WorkerPoseProvider } from './workerClient';
-import type { MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
+import type { BodyRegion, MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
 
 const JOINT_PT: Record<string, string> = {
   ankle: 'Tornozelo', knee: 'Joelho', hip: 'Quadril', shoulder: 'Ombro', elbow: 'Cotovelo', wrist: 'Punho',
@@ -72,6 +72,8 @@ let lastBackend = '';
 let avatar: MyoSuiteViewer | null = null;
 let avatarLoading = false;
 let heatmapTimer: number | null = null;
+let recordingDynamics = false;
+let recordedSteps: Array<{ result: { contract: number; persons: PersonPose[] } }> = [];
 
 // ---------------------------------------------------------------- profiles and settings
 type Profile = 'padrao' | 'fisioterapia';
@@ -162,6 +164,7 @@ function scoreColor(s: number | null): string {
 function draw(out: FrameOut, main: PersonPose | undefined): void {
   if (!config) return;
   octx.clearRect(0, 0, overlay.width, overlay.height);
+  const mirrorX = (x: number) => overlay.width - x;
   const names = config.skeleton.keypoint_names;
   out.persons.forEach((person) => {
     const isMain = person === main;
@@ -171,14 +174,14 @@ function draw(out: FrameOut, main: PersonPose | undefined): void {
       const A = person.keypoints[a], B = person.keypoints[b];
       if (!A || !B || person.scores[a] === null || person.scores[b] === null) continue;
       octx.beginPath();
-      octx.moveTo(A[0], A[1]);
-      octx.lineTo(B[0], B[1]);
+      octx.moveTo(mirrorX(A[0]), A[1]);
+      octx.lineTo(mirrorX(B[0]), B[1]);
       octx.stroke();
     }
     person.keypoints.forEach((P, k) => {
       if (!P) return;
       octx.beginPath();
-      octx.arc(P[0], P[1], 3, 0, 2 * Math.PI);
+      octx.arc(mirrorX(P[0]), P[1], 3, 0, 2 * Math.PI);
       octx.fillStyle = scoreColor(person.scores[k]);
       octx.fill();
     });
@@ -189,7 +192,7 @@ function draw(out: FrameOut, main: PersonPose | undefined): void {
       const [side, joint] = name.split(' ');
       const vertex = names.indexOf((SIDE_PREFIX[side] ?? '') + (VERTEX[joint] ?? ''));
       const P = person.keypoints[vertex];
-      if (P) octx.fillText(`${value.toFixed(0)}°`, P[0] + 8, P[1] - 8);
+      if (P) octx.fillText(`${value.toFixed(0)}°`, mirrorX(P[0]) + 8, P[1] - 8);
     }
   });
 }
@@ -302,6 +305,7 @@ async function loop(token: number): Promise<void> {
         if (person) {
           handleEvents(rules.update(person.angles));
           avatar?.updateFromAngles(person.angles);
+          if (recordingDynamics) recordedSteps.push({ result: { contract: 1, persons: [person] } });
         } else {
           avatar?.resetPose();
         }
@@ -484,6 +488,39 @@ const syncVis = () => {
 $('showSkin').addEventListener('change', syncVis);
 $('showMuscles').addEventListener('change', syncVis);
 $('showBones').addEventListener('change', syncVis);
+$('regionFilter').addEventListener('change', () => {
+  avatar?.setRegionFilter($<HTMLSelectElement>('regionFilter').value as BodyRegion);
+});
+
+$('recordDynamics').addEventListener('click', async () => {
+  const btn = $('recordDynamics');
+  if (!recordingDynamics) {
+    recordedSteps = [];
+    recordingDynamics = true;
+    btn.textContent = 'Parar & Calcular MuJoCo';
+    $('avatar-status').textContent = 'Gravando movimento para análise muscular (MuJoCo)...';
+    return;
+  }
+  recordingDynamics = false;
+  btn.textContent = 'Gravar & Analisar (MuJoCo)';
+  if (!recordedSteps.length) {
+    $('avatar-status').textContent = 'Nenhum quadro gravado. Inicie a câmera antes de gravar.';
+    return;
+  }
+  $('avatar-status').textContent = `Calculando dinâmica muscular (${recordedSteps.length} quadros)...`;
+  try {
+    const res = await fetch('/api/dynamics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fps: Math.max(5, Math.round(fps || 30)), steps: recordedSteps }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    playHeatmap(data as MuscleDynamicsPayload);
+  } catch (err: unknown) {
+    $('avatar-status').textContent = `Erro na análise MuJoCo: ${(err as Error).message}`;
+  }
+});
 
 /**
  * Loads the optional MyoSuite viewer when the user asks for it. Doing it at page load would send a HEAD
@@ -510,6 +547,17 @@ async function loadAvatar(): Promise<void> {
     }
     try {
       const info = await viewer.load(AVATAR_BODY_URL);
+      viewer.onSelect((pick) => {
+        if (pick.kind === 'bone') {
+          const load = pick.jointLoadN !== undefined ? ` · carga: ${pick.jointLoadN.toFixed(0)} N` : '';
+          $('avatar-status').textContent = `Osso: ${pick.name}${load}`;
+        } else {
+          const act = pick.activation !== undefined ? ` · ativação: ${(pick.activation * 100).toFixed(0)}%` : '';
+          $('avatar-status').textContent = `Músculo: ${pick.name}${act}`;
+        }
+      });
+      // The region filter may have been changed while the model was loading; apply the current value.
+      viewer.setRegionFilter($<HTMLSelectElement>('regionFilter').value as BodyRegion);
       avatar = viewer;
       syncVis(); // checkboxes may have changed while the model was loading
       statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
@@ -549,7 +597,7 @@ function playHeatmap(payload: MuscleDynamicsPayload): void {
   let idx = 0;
   const apply = () => {
     const f = payload.frames[idx % payload.frames.length];
-    const colored = avatar?.applyMuscleHeatmap(f.activations) ?? 0;
+    const colored = avatar?.applyMuscleHeatmap(f.activations, f.joint_loads_N) ?? 0;
     const peakLoad = f.joint_loads_N
       ? Object.entries(f.joint_loads_N).sort((a, b) => b[1] - a[1])[0]
       : null;
