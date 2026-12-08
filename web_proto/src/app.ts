@@ -15,6 +15,10 @@ import { solveKinematics3D } from './kinematics3d';
 import { hasValidatedMuscleEstimates, isMuscleDynamicsPayload } from './muscleData';
 import type { MuscleDynamicsPayload } from './muscleData';
 
+declare global {
+  interface Window { __nevergearProfile?: Array<Record<string, number>> }
+}
+
 const JOINT_PT: Record<string, string> = {
   ankle: 'Tornozelo', knee: 'Joelho', hip: 'Quadril', shoulder: 'Ombro', elbow: 'Cotovelo', wrist: 'Punho',
 };
@@ -72,6 +76,8 @@ let flashTimer = 0;
 let fixedSide: string | null = null;
 let fpsCount = 0, fpsSince = performance.now(), fps = 0;
 let msSum = 0, msCount = 0;
+const collectFrameProfile = new URLSearchParams(location.search).has('profile');
+if (collectFrameProfile) window.__nevergearProfile = [];
 let lastBackend = '';
 let avatar: MyoSuiteViewer | null = null;
 let avatarLoading = false;
@@ -300,6 +306,7 @@ async function loop(token: number): Promise<void> {
   if (!running || token !== loopToken || !provider || !rules) return;
   try {
     if (video.readyState >= 2) {
+      const frameStarted = performance.now();
       // Preserve source camera aspect ratio via center-crop so 16:9 streams are not stretched into 4:3
       const vw = video.videoWidth || captureW;
       const vh = video.videoHeight || captureH;
@@ -313,11 +320,26 @@ async function loop(token: number): Promise<void> {
         sh = Math.round(vw / targetAspect);
         sy = Math.round((vh - sh) / 2);
       }
+      const tCanvas = performance.now();
       cctx.drawImage(video, sx, sy, sw, sh, 0, 0, captureW, captureH);
+      const tPixels = performance.now();
       const rgba = cctx.getImageData(0, 0, captureW, captureH).data;
+      const tConvert = performance.now();
       const img: ImageBgr = { data: rgbaToBgr(rgba, captureW, captureH), width: captureW, height: captureH };
+      const tWorker = performance.now();
       const epoch = sessionEpoch;
       const out = await provider.process(img, performance.now() / 1000);
+      const tResult = performance.now();
+      if (collectFrameProfile) {
+        window.__nevergearProfile?.push({
+          canvas_ms: tPixels - tCanvas,
+          pixel_readback_ms: tConvert - tPixels,
+          rgba_to_bgr_ms: tWorker - tConvert,
+          worker_roundtrip_ms: tResult - tWorker,
+          model_pipeline_ms: out.processing_ms,
+          frame_total_ms: tResult - frameStarted,
+        });
+      }
       if (!running || token !== loopToken) return;
       // reset, side change, stop or start during the await: this frame is stale, drop it, keep the loop
       if (epoch === sessionEpoch) {
