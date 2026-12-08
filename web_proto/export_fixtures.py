@@ -13,6 +13,8 @@
     - web_proto/tests/fixtures/sequence.json: per frame, the raw detector boxes (on detection frames),
       the raw pose tracker output, and the process_frame output (the contract)
     - web_proto/tests/fixtures/oneeuro.json: One Euro filter inputs and outputs, with NaN gaps
+    - web_proto/tests/fixtures/angles_on_rounded.json: Python angles recomputed on the rounded
+      contract keypoints, used by check-angles.mjs to separate formula parity from rounding error
     - web_proto/tests/fixtures/fake_camera.y4m: 90 frames of the demo, used as a fake webcam in e2e tests
 
     Generated files are not committed (see .gitignore).
@@ -28,7 +30,8 @@ import numpy as np
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from Pose2Sim.common import angle_dict, add_shoulder_neck_hip_coords  # noqa: E402
+from Pose2Sim.common import angle_dict  # noqa: E402
+from Sports2D.process import compute_angles_for_person  # noqa: E402
 from Sports2D.realtime import (default_config, get_engine, process_frame, FrameSession,  # noqa: E402
                                OneEuroFilter, SHOULDER_NECK_HIP, DEFAULT_SMOOTHING)
 
@@ -135,6 +138,39 @@ def export_sequence(config, engine):
     (FIXTURES / 'sequence.json').write_text(json.dumps(payload), encoding='utf-8')
 
 
+def export_angles_on_rounded():
+    '''
+    Recompute the Python angles on the rounded contract keypoints of sequence.json.
+    check-angles.mjs compares the JS port against them to isolate formula parity
+    from the 0.1 px rounding of the contract.
+    '''
+    cfg = json.loads((BROWSER_DATA / 'config.json').read_text(encoding='utf-8'))
+    seq = json.loads((FIXTURES / 'sequence.json').read_text(encoding='utf-8'))
+    names = cfg['skeleton']['keypoint_names']
+    ids = list(range(len(names)))
+    pos = {name: i for i, name in enumerate(names)}
+    feet = ['LBigToe', 'LHeel', 'RBigToe', 'RHeel']
+    lr = [pos[n] for n in feet] if cfg['skeleton']['has_toe_heel'] and all(n in pos for n in feet) else None
+    angle_names = [n for n in cfg['angle_names'] if n in angle_dict]
+
+    out = []
+    for step in seq['steps']:
+        persons = []
+        for person in step['result']['persons']:
+            X = np.full(len(names), np.nan)
+            Y = np.full(len(names), np.nan)
+            for i, kpt in enumerate(person['keypoints'][:len(names)]):
+                if kpt is not None:
+                    X[i], Y[i] = kpt
+            _, angles, side = compute_angles_for_person(
+                X, Y, person['visible_side'], cfg['skeleton']['has_toe_heel'],
+                ids, names, angle_names, angle_dict, L_R_direction_idx=lr)
+            persons.append({'side': side,
+                            'angles': [None if np.isnan(a) else float(a) for a in angles]})
+        out.append(persons)
+    (FIXTURES / 'angles_on_rounded.json').write_text(json.dumps(out), encoding='utf-8')
+
+
 def export_fake_camera():
     '''
     Y4M file (YUV420) from the demo video, used as a fake webcam by the end-to-end browser test.
@@ -205,9 +241,11 @@ def main():
     ensure_models()
     export_config(config, engine)
     export_sequence(config, engine)
+    export_angles_on_rounded()
     export_oneeuro()
     export_fake_camera()
-    print('exported:', BROWSER_DATA / 'config.json', FIXTURES / 'frames.bin', FIXTURES / 'sequence.json', FIXTURES / 'oneeuro.json')
+    print('exported:', BROWSER_DATA / 'config.json', FIXTURES / 'frames.bin', FIXTURES / 'sequence.json',
+          FIXTURES / 'angles_on_rounded.json', FIXTURES / 'oneeuro.json')
 
 
 if __name__ == '__main__':

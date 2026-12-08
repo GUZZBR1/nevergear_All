@@ -567,21 +567,26 @@ async function loadAvatar(): Promise<void> {
       statusEl.textContent = 'WebGL indisponível neste navegador: o modelo 3D não foi carregado.';
       return;
     }
-    const info = await viewer.load(AVATAR_BODY_URL);
-    viewer.onSelect((pick) => {
-      if (pick.kind === 'bone') {
-        const load = pick.jointLoadN !== undefined ? ` · carga: ${pick.jointLoadN.toFixed(0)} N` : '';
-        $('avatar-status').textContent = `Osso: ${pick.name}${load}`;
-      } else {
-        const act = pick.activation !== undefined ? ` · ativação: ${(pick.activation * 100).toFixed(0)}%` : '';
-        $('avatar-status').textContent = `Músculo: ${pick.name}${act}`;
-      }
-    });
-    // The region filter may have been changed while the model was loading; apply the current value.
-    viewer.setRegionFilter($<HTMLSelectElement>('regionFilter').value as BodyRegion);
-    avatar = viewer;
-    syncVis(); // checkboxes may have changed while the model was loading
-    statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
+    try {
+      const info = await viewer.load(AVATAR_BODY_URL);
+      viewer.onSelect((pick) => {
+        if (pick.kind === 'bone') {
+          const load = pick.jointLoadN !== undefined ? ` · carga: ${pick.jointLoadN.toFixed(0)} N` : '';
+          $('avatar-status').textContent = `Osso: ${pick.name}${load}`;
+        } else {
+          const act = pick.activation !== undefined ? ` · ativação: ${(pick.activation * 100).toFixed(0)}%` : '';
+          $('avatar-status').textContent = `Músculo: ${pick.name}${act}`;
+        }
+      });
+      // The region filter may have been changed while the model was loading; apply the current value.
+      viewer.setRegionFilter($<HTMLSelectElement>('regionFilter').value as BodyRegion);
+      avatar = viewer;
+      syncVis(); // checkboxes may have changed while the model was loading
+      statusEl.textContent = `MyoSuite pronto: ${info.joints} joints · ${info.muscles} músculos · ${info.bones} grupos ósseos.`;
+    } catch (err) {
+      viewer.dispose();
+      throw err;
+    }
   } catch (err: unknown) {
     statusEl.textContent = `Erro ao carregar MyoSuite: ${(err as Error).message}`;
   } finally {
