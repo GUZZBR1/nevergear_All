@@ -1,0 +1,1099 @@
+{
+  "hardware": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpu_count": 16,
+    "cpu_model": "AMD Ryzen 7 7700X 8-Core Processor"
+  },
+  "runtime": {
+    "name": "onnxruntime-node",
+    "version": "unknown",
+    "provider": "CPUExecutionProvider"
+  },
+  "fixture": "deterministic synthetic uint8 input; latency/operator profile only, not model accuracy validation",
+  "warmup": 4,
+  "repetitions": 30,
+  "optimization_levels": [
+    "disabled",
+    "all"
+  ],
+  "results": [
+    {
+      "model": "instanthmr.onnx",
+      "graph_optimization_level": "disabled",
+      "inputs": [
+        "image",
+        "cliff_cond",
+        "crop_box",
+        "cam"
+      ],
+      "outputs": [
+        "mhr_params",
+        "shape_params",
+        "cam_trans",
+        "joints_2d"
+      ],
+      "latency": {
+        "n": 30,
+        "mean_ms": 40.39383419999999,
+        "p50_ms": 40.207079999999905,
+        "p95_ms": 42.002527999999984,
+        "p99_ms": 43.20821999999998,
+        "throughput_fps": 24.75625351752323
+      },
+      "operator_profile": {
+        "event_count": 101966,
+        "operators": [
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Gemm",
+            "count": 1224,
+            "total_ms": 285.578,
+            "p95_us": 668
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Conv",
+            "count": 1428,
+            "total_ms": 180.525,
+            "p95_us": 356
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Cast",
+            "count": 25364,
+            "total_ms": 151.569,
+            "p95_us": 9
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "MatMul",
+            "count": 1734,
+            "total_ms": 72.543,
+            "p95_us": 343
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Mul",
+            "count": 17272,
+            "total_ms": 68.026,
+            "p95_us": 11
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Add",
+            "count": 7956,
+            "total_ms": 35.14,
+            "p95_us": 11
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Transpose",
+            "count": 2074,
+            "total_ms": 21.006,
+            "p95_us": 20
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sub",
+            "count": 5916,
+            "total_ms": 19.609,
+            "p95_us": 6
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Concat",
+            "count": 2754,
+            "total_ms": 15.248,
+            "p95_us": 17
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Unsqueeze",
+            "count": 5066,
+            "total_ms": 13.961,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Slice",
+            "count": 3808,
+            "total_ms": 13.766,
+            "p95_us": 6
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Squeeze",
+            "count": 4420,
+            "total_ms": 11.719,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Reshape",
+            "count": 3264,
+            "total_ms": 10.655,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Where",
+            "count": 2346,
+            "total_ms": 10.523,
+            "p95_us": 8
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Split",
+            "count": 1462,
+            "total_ms": 9.13,
+            "p95_us": 22
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Div",
+            "count": 1836,
+            "total_ms": 8.388,
+            "p95_us": 17
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Gather",
+            "count": 2686,
+            "total_ms": 8.308,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Relu",
+            "count": 1020,
+            "total_ms": 7.136,
+            "p95_us": 14
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "LayerNormalization",
+            "count": 442,
+            "total_ms": 4.76,
+            "p95_us": 15
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Erf",
+            "count": 238,
+            "total_ms": 4.622,
+            "p95_us": 37
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Pad",
+            "count": 34,
+            "total_ms": 3.995,
+            "p95_us": 146
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Clip",
+            "count": 1360,
+            "total_ms": 3.769,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Less",
+            "count": 1428,
+            "total_ms": 3.57,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Abs",
+            "count": 1326,
+            "total_ms": 3.537,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Softmax",
+            "count": 272,
+            "total_ms": 3.474,
+            "p95_us": 17
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Neg",
+            "count": 952,
+            "total_ms": 2.389,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Max",
+            "count": 646,
+            "total_ms": 2.278,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReduceSum",
+            "count": 544,
+            "total_ms": 2.193,
+            "p95_us": 7
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "MaxPool",
+            "count": 34,
+            "total_ms": 1.875,
+            "p95_us": 70
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Min",
+            "count": 646,
+            "total_ms": 1.787,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Greater",
+            "count": 646,
+            "total_ms": 1.782,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sqrt",
+            "count": 510,
+            "total_ms": 1.517,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Pow",
+            "count": 340,
+            "total_ms": 1.214,
+            "p95_us": 7
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReduceL2",
+            "count": 272,
+            "total_ms": 1.017,
+            "p95_us": 6
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Expand",
+            "count": 272,
+            "total_ms": 0.97,
+            "p95_us": 7
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReduceMax",
+            "count": 68,
+            "total_ms": 0.311,
+            "p95_us": 6
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Exp",
+            "count": 68,
+            "total_ms": 0.272,
+            "p95_us": 6
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Tanh",
+            "count": 68,
+            "total_ms": 0.252,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Equal",
+            "count": 34,
+            "total_ms": 0.134,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Cos",
+            "count": 34,
+            "total_ms": 0.131,
+            "p95_us": 7
+          }
+        ]
+      },
+      "profile_files": [
+        "instanthmr_disabled_2026-12-08_17-23-45_340.json"
+      ],
+      "tensors": {
+        "mhr_params": {
+          "type": "float32",
+          "dims": [
+            1,
+            204
+          ],
+          "finite_fraction": 1
+        },
+        "shape_params": {
+          "type": "float32",
+          "dims": [
+            1,
+            45
+          ],
+          "finite_fraction": 1
+        },
+        "cam_trans": {
+          "type": "float32",
+          "dims": [
+            1,
+            3
+          ],
+          "finite_fraction": 1
+        },
+        "joints_2d": {
+          "type": "float32",
+          "dims": [
+            1,
+            70,
+            2
+          ],
+          "finite_fraction": 1
+        }
+      }
+    },
+    {
+      "model": "mhr_body.onnx",
+      "graph_optimization_level": "disabled",
+      "inputs": [
+        "mhr_params",
+        "shape_params"
+      ],
+      "outputs": [
+        "joints_3d",
+        "vertices"
+      ],
+      "latency": {
+        "n": 30,
+        "mean_ms": 8.076090200000014,
+        "p50_ms": 7.9629909999998745,
+        "p95_ms": 8.864710999999716,
+        "p99_ms": 8.902466000000004,
+        "throughput_fps": 123.8222921284359
+      },
+      "operator_profile": {
+        "event_count": 23732,
+        "operators": [
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Mul",
+            "count": 7378,
+            "total_ms": 55.66,
+            "p95_us": 12
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Slice",
+            "count": 1734,
+            "total_ms": 45.035,
+            "p95_us": 221
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReduceSum",
+            "count": 374,
+            "total_ms": 35.122,
+            "p95_us": 945
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "MatMul",
+            "count": 136,
+            "total_ms": 11.619,
+            "p95_us": 347
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Div",
+            "count": 442,
+            "total_ms": 9.062,
+            "p95_us": 220
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Split",
+            "count": 918,
+            "total_ms": 8.1,
+            "p95_us": 49
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sub",
+            "count": 2516,
+            "total_ms": 7.847,
+            "p95_us": 10
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Gather",
+            "count": 306,
+            "total_ms": 7.844,
+            "p95_us": 197
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Squeeze",
+            "count": 3094,
+            "total_ms": 7.301,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Add",
+            "count": 2108,
+            "total_ms": 7.251,
+            "p95_us": 15
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Concat",
+            "count": 952,
+            "total_ms": 6.356,
+            "p95_us": 44
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Unsqueeze",
+            "count": 2210,
+            "total_ms": 5.268,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sqrt",
+            "count": 340,
+            "total_ms": 1.041,
+            "p95_us": 11
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Clip",
+            "count": 340,
+            "total_ms": 0.986,
+            "p95_us": 8
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Where",
+            "count": 136,
+            "total_ms": 0.828,
+            "p95_us": 9
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Reshape",
+            "count": 306,
+            "total_ms": 0.785,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Mod",
+            "count": 102,
+            "total_ms": 0.505,
+            "p95_us": 10
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Shape",
+            "count": 102,
+            "total_ms": 0.278,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Cos",
+            "count": 102,
+            "total_ms": 0.237,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sin",
+            "count": 102,
+            "total_ms": 0.233,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Exp",
+            "count": 34,
+            "total_ms": 0.115,
+            "p95_us": 5
+          }
+        ]
+      },
+      "profile_files": [
+        "mhr_body_disabled_2026-12-08_17-23-48_172.json"
+      ],
+      "tensors": {
+        "joints_3d": {
+          "type": "float32",
+          "dims": [
+            1,
+            70,
+            3
+          ],
+          "finite_fraction": 1
+        },
+        "vertices": {
+          "type": "float32",
+          "dims": [
+            1,
+            18439,
+            3
+          ],
+          "finite_fraction": 1
+        }
+      }
+    },
+    {
+      "model": "instanthmr.onnx",
+      "graph_optimization_level": "all",
+      "inputs": [
+        "image",
+        "cliff_cond",
+        "crop_box",
+        "cam"
+      ],
+      "outputs": [
+        "mhr_params",
+        "shape_params",
+        "cam_trans",
+        "joints_2d"
+      ],
+      "latency": {
+        "n": 30,
+        "mean_ms": 29.997966000000073,
+        "p50_ms": 29.17695300000014,
+        "p95_ms": 35.37059000000045,
+        "p99_ms": 36.45703599999979,
+        "throughput_fps": 33.33559348657164
+      },
+      "operator_profile": {
+        "event_count": 93602,
+        "operators": [
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Gemm",
+            "count": 1326,
+            "total_ms": 243.417,
+            "p95_us": 526
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Conv",
+            "count": 1428,
+            "total_ms": 117.003,
+            "p95_us": 254
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "MatMul",
+            "count": 1020,
+            "total_ms": 59.313,
+            "p95_us": 350
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Mul",
+            "count": 16626,
+            "total_ms": 56.318,
+            "p95_us": 9
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Cast",
+            "count": 18768,
+            "total_ms": 46.486,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Add",
+            "count": 7854,
+            "total_ms": 32.779,
+            "p95_us": 11
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sub",
+            "count": 5916,
+            "total_ms": 16.509,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Squeeze",
+            "count": 6086,
+            "total_ms": 15.53,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "FusedMatMul",
+            "count": 612,
+            "total_ms": 15.311,
+            "p95_us": 38
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Concat",
+            "count": 2754,
+            "total_ms": 13.678,
+            "p95_us": 15
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Split",
+            "count": 2754,
+            "total_ms": 13.018,
+            "p95_us": 14
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReorderOutput",
+            "count": 1156,
+            "total_ms": 12.681,
+            "p95_us": 27
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReorderInput",
+            "count": 952,
+            "total_ms": 11.782,
+            "p95_us": 41
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Unsqueeze",
+            "count": 5066,
+            "total_ms": 11.552,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Where",
+            "count": 2346,
+            "total_ms": 9.269,
+            "p95_us": 7
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Transpose",
+            "count": 952,
+            "total_ms": 8.694,
+            "p95_us": 24
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Reshape",
+            "count": 2448,
+            "total_ms": 8.311,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Div",
+            "count": 1836,
+            "total_ms": 7.508,
+            "p95_us": 15
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Slice",
+            "count": 2346,
+            "total_ms": 7.42,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Erf",
+            "count": 238,
+            "total_ms": 4.534,
+            "p95_us": 36
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "LayerNormalization",
+            "count": 442,
+            "total_ms": 4.468,
+            "p95_us": 14
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Softmax",
+            "count": 272,
+            "total_ms": 3.29,
+            "p95_us": 15
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Gather",
+            "count": 1020,
+            "total_ms": 3.229,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Clip",
+            "count": 1360,
+            "total_ms": 3.182,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Less",
+            "count": 1428,
+            "total_ms": 3.169,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Abs",
+            "count": 1326,
+            "total_ms": 3.112,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Pad",
+            "count": 34,
+            "total_ms": 2.318,
+            "p95_us": 81
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Neg",
+            "count": 952,
+            "total_ms": 2.194,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Max",
+            "count": 646,
+            "total_ms": 1.97,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReduceSum",
+            "count": 544,
+            "total_ms": 1.752,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Min",
+            "count": 646,
+            "total_ms": 1.476,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Greater",
+            "count": 646,
+            "total_ms": 1.45,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sqrt",
+            "count": 510,
+            "total_ms": 1.246,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Pow",
+            "count": 340,
+            "total_ms": 1.079,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "MaxPool",
+            "count": 34,
+            "total_ms": 0.992,
+            "p95_us": 41
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReduceL2",
+            "count": 272,
+            "total_ms": 0.925,
+            "p95_us": 7
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Expand",
+            "count": 272,
+            "total_ms": 0.897,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReduceMax",
+            "count": 68,
+            "total_ms": 0.305,
+            "p95_us": 6
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Exp",
+            "count": 68,
+            "total_ms": 0.242,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Tanh",
+            "count": 68,
+            "total_ms": 0.224,
+            "p95_us": 5
+          }
+        ]
+      },
+      "profile_files": [
+        "instanthmr_all_2026-12-08_17-23-48_719.json"
+      ],
+      "tensors": {
+        "mhr_params": {
+          "type": "float32",
+          "dims": [
+            1,
+            204
+          ],
+          "finite_fraction": 1
+        },
+        "shape_params": {
+          "type": "float32",
+          "dims": [
+            1,
+            45
+          ],
+          "finite_fraction": 1
+        },
+        "cam_trans": {
+          "type": "float32",
+          "dims": [
+            1,
+            3
+          ],
+          "finite_fraction": 1
+        },
+        "joints_2d": {
+          "type": "float32",
+          "dims": [
+            1,
+            70,
+            2
+          ],
+          "finite_fraction": 1
+        }
+      }
+    },
+    {
+      "model": "mhr_body.onnx",
+      "graph_optimization_level": "all",
+      "inputs": [
+        "mhr_params",
+        "shape_params"
+      ],
+      "outputs": [
+        "joints_3d",
+        "vertices"
+      ],
+      "latency": {
+        "n": 30,
+        "mean_ms": 8.032032633333378,
+        "p50_ms": 7.779160000000047,
+        "p95_ms": 8.682026000000405,
+        "p99_ms": 10.61617600000045,
+        "throughput_fps": 124.50148619291522
+      },
+      "operator_profile": {
+        "event_count": 23324,
+        "operators": [
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Mul",
+            "count": 7378,
+            "total_ms": 57.036,
+            "p95_us": 12
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Slice",
+            "count": 1734,
+            "total_ms": 45.048,
+            "p95_us": 221
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "ReduceSum",
+            "count": 374,
+            "total_ms": 34.98,
+            "p95_us": 941
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "MatMul",
+            "count": 136,
+            "total_ms": 11.633,
+            "p95_us": 331
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Div",
+            "count": 442,
+            "total_ms": 9.417,
+            "p95_us": 219
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Split",
+            "count": 918,
+            "total_ms": 8.098,
+            "p95_us": 51
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Gather",
+            "count": 306,
+            "total_ms": 8.001,
+            "p95_us": 198
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sub",
+            "count": 2516,
+            "total_ms": 7.914,
+            "p95_us": 10
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Squeeze",
+            "count": 3094,
+            "total_ms": 6.847,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Add",
+            "count": 2006,
+            "total_ms": 6.795,
+            "p95_us": 15
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Concat",
+            "count": 952,
+            "total_ms": 6.411,
+            "p95_us": 44
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Unsqueeze",
+            "count": 2210,
+            "total_ms": 4.849,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sqrt",
+            "count": 340,
+            "total_ms": 1.059,
+            "p95_us": 11
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Clip",
+            "count": 340,
+            "total_ms": 0.967,
+            "p95_us": 8
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Where",
+            "count": 136,
+            "total_ms": 0.919,
+            "p95_us": 11
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Reshape",
+            "count": 102,
+            "total_ms": 0.309,
+            "p95_us": 5
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Shape",
+            "count": 102,
+            "total_ms": 0.298,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Cos",
+            "count": 102,
+            "total_ms": 0.258,
+            "p95_us": 3
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Sin",
+            "count": 102,
+            "total_ms": 0.255,
+            "p95_us": 4
+          },
+          {
+            "provider": "CPUExecutionProvider",
+            "operator": "Exp",
+            "count": 34,
+            "total_ms": 0.12,
+            "p95_us": 5
+          }
+        ]
+      },
+      "profile_files": [
+        "mhr_body_all_2026-12-08_17-23-51_097.json"
+      ],
+      "tensors": {
+        "joints_3d": {
+          "type": "float32",
+          "dims": [
+            1,
+            70,
+            3
+          ],
+          "finite_fraction": 1
+        },
+        "vertices": {
+          "type": "float32",
+          "dims": [
+            1,
+            18439,
+            3
+          ],
+          "finite_fraction": 1
+        }
+      }
+    }
+  ]
+}

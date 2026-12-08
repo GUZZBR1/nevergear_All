@@ -1,0 +1,859 @@
+{
+  "runtime": "onnxruntime-web 1.31.1",
+  "support_table": "web_proto/node_modules/onnxruntime-web/docs/webgpu-operators.md",
+  "interpretation": "static candidate audit only; node assignment must be confirmed from real Chromium WebGPU and WASM profiles",
+  "models": {
+    "rtmpose_s_halpe26.onnx": {
+      "node_count": 188,
+      "opset_imports": {
+        "ai.onnx": 11
+      },
+      "operators": {
+        "Conv": {
+          "count": 44,
+          "nodes": [
+            "Conv_0",
+            "Conv_3",
+            "Conv_6",
+            "Conv_9",
+            "Conv_12",
+            "Conv_15",
+            "Conv_18",
+            "Conv_21",
+            "Conv_24",
+            "Conv_30",
+            "Conv_33",
+            "Conv_36",
+            "Conv_39",
+            "Conv_42",
+            "Conv_45",
+            "Conv_48",
+            "Conv_51",
+            "Conv_55",
+            "Conv_58",
+            "Conv_61",
+            "Conv_67",
+            "Conv_70",
+            "Conv_73",
+            "Conv_76",
+            "Conv_79",
+            "Conv_82",
+            "Conv_85",
+            "Conv_88",
+            "Conv_92",
+            "Conv_95",
+            "Conv_98",
+            "Conv_104",
+            "Conv_107",
+            "Conv_110",
+            "Conv_113",
+            "Conv_120",
+            "Conv_123",
+            "Conv_126",
+            "Conv_129",
+            "Conv_132",
+            "Conv_135",
+            "Conv_140",
+            "Conv_143",
+            "Conv_146"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Sigmoid": {
+          "count": 40,
+          "nodes": [
+            "Sigmoid_1",
+            "Sigmoid_4",
+            "Sigmoid_7",
+            "Sigmoid_10",
+            "Sigmoid_13",
+            "Sigmoid_16",
+            "Sigmoid_19",
+            "Sigmoid_22",
+            "Sigmoid_25",
+            "Sigmoid_34",
+            "Sigmoid_37",
+            "Sigmoid_40",
+            "Sigmoid_43",
+            "Sigmoid_46",
+            "Sigmoid_49",
+            "Sigmoid_52",
+            "Sigmoid_56",
+            "Sigmoid_59",
+            "Sigmoid_62",
+            "Sigmoid_71",
+            "Sigmoid_74",
+            "Sigmoid_77",
+            "Sigmoid_80",
+            "Sigmoid_83",
+            "Sigmoid_86",
+            "Sigmoid_89",
+            "Sigmoid_93",
+            "Sigmoid_96",
+            "Sigmoid_99",
+            "Sigmoid_108",
+            "Sigmoid_111",
+            "Sigmoid_114",
+            "Sigmoid_121",
+            "Sigmoid_124",
+            "Sigmoid_127",
+            "Sigmoid_130",
+            "Sigmoid_133",
+            "Sigmoid_136",
+            "Sigmoid_144",
+            "Sigmoid_172"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Mul": {
+          "count": 54,
+          "nodes": [
+            "Mul_2",
+            "Mul_5",
+            "Mul_8",
+            "Mul_11",
+            "Mul_14",
+            "Mul_17",
+            "Mul_20",
+            "Mul_23",
+            "Mul_26",
+            "Mul_32",
+            "Mul_35",
+            "Mul_38",
+            "Mul_41",
+            "Mul_44",
+            "Mul_47",
+            "Mul_50",
+            "Mul_53",
+            "Mul_57",
+            "Mul_60",
+            "Mul_63",
+            "Mul_69",
+            "Mul_72",
+            "Mul_75",
+            "Mul_78",
+            "Mul_81",
+            "Mul_84",
+            "Mul_87",
+            "Mul_90",
+            "Mul_94",
+            "Mul_97",
+            "Mul_100",
+            "Mul_106",
+            "Mul_109",
+            "Mul_112",
+            "Mul_115",
+            "Mul_122",
+            "Mul_125",
+            "Mul_128",
+            "Mul_131",
+            "Mul_134",
+            "Mul_137",
+            "Mul_142",
+            "Mul_145",
+            "Mul_154",
+            "Mul_158",
+            "Mul_161",
+            "Mul_163",
+            "Mul_167",
+            "Mul_170",
+            "Mul_173",
+            "Mul_176",
+            "Mul_186",
+            "Mul_188",
+            "Mul_190"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Add": {
+          "count": 7,
+          "nodes": [
+            "Add_27",
+            "Add_54",
+            "Add_64",
+            "Add_91",
+            "Add_101",
+            "Add_177",
+            "Add_191"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Concat": {
+          "count": 6,
+          "nodes": [
+            "Concat_28",
+            "Concat_65",
+            "Concat_102",
+            "Concat_119",
+            "Concat_138",
+            "Concat_152"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "GlobalAveragePool": {
+          "count": 4,
+          "nodes": [
+            "GlobalAveragePool_29",
+            "GlobalAveragePool_66",
+            "GlobalAveragePool_103",
+            "GlobalAveragePool_139"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "HardSigmoid": {
+          "count": 4,
+          "nodes": [
+            "HardSigmoid_31",
+            "HardSigmoid_68",
+            "HardSigmoid_105",
+            "HardSigmoid_141"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "MaxPool": {
+          "count": 3,
+          "nodes": [
+            "MaxPool_116",
+            "MaxPool_117",
+            "MaxPool_118"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Shape": {
+          "count": 1,
+          "nodes": [
+            "Shape_147"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": false
+        },
+        "Slice": {
+          "count": 1,
+          "nodes": [
+            "Slice_150"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Reshape": {
+          "count": 1,
+          "nodes": [
+            "Reshape_153"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": false
+        },
+        "ReduceSum": {
+          "count": 2,
+          "nodes": [
+            "ReduceSum_155",
+            "ReduceSum_164"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Sqrt": {
+          "count": 2,
+          "nodes": [
+            "Sqrt_156",
+            "Sqrt_165"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Clip": {
+          "count": 2,
+          "nodes": [
+            "Clip_159",
+            "Clip_168"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Div": {
+          "count": 3,
+          "nodes": [
+            "Div_160",
+            "Div_169",
+            "Div_184"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "MatMul": {
+          "count": 7,
+          "nodes": [
+            "MatMul_162",
+            "MatMul_171",
+            "MatMul_182",
+            "MatMul_187",
+            "MatMul_189",
+            "MatMul_192",
+            "MatMul_193"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Split": {
+          "count": 2,
+          "nodes": [
+            "Split_174",
+            "Split_178"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Unsqueeze": {
+          "count": 1,
+          "nodes": [
+            "Unsqueeze_175"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Squeeze": {
+          "count": 2,
+          "nodes": [
+            "Squeeze_179",
+            "Squeeze_180"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Transpose": {
+          "count": 1,
+          "nodes": [
+            "Transpose_181"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Relu": {
+          "count": 1,
+          "nodes": [
+            "Relu_185"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        }
+      },
+      "unsupported_gpu_operator_nodes": 0,
+      "host_shape_operator_nodes": 2
+    },
+    "yolox_tiny.onnx": {
+      "node_count": 336,
+      "opset_imports": {
+        "ai.onnx": 11
+      },
+      "operators": {
+        "Reshape": {
+          "count": 12,
+          "nodes": [
+            "Reshape_18",
+            "Reshape_30",
+            "Reshape_419",
+            "Reshape_421",
+            "Reshape_423",
+            "Reshape_426",
+            "Reshape_428",
+            "Reshape_430",
+            "Reshape_433",
+            "Reshape_435",
+            "Reshape_437",
+            "Reshape_528"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": false
+        },
+        "Transpose": {
+          "count": 13,
+          "nodes": [
+            "Transpose_23",
+            "Transpose_416",
+            "Transpose_420",
+            "Transpose_422",
+            "Transpose_424",
+            "Transpose_427",
+            "Transpose_429",
+            "Transpose_431",
+            "Transpose_434",
+            "Transpose_436",
+            "Transpose_489",
+            "Transpose_499",
+            "Transpose_507"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Conv": {
+          "count": 83,
+          "nodes": [
+            "Conv_31",
+            "Conv_34",
+            "Conv_37",
+            "Conv_40",
+            "Conv_43",
+            "Conv_46",
+            "Conv_51",
+            "Conv_54",
+            "Conv_57",
+            "Conv_60",
+            "Conv_63",
+            "Conv_66",
+            "Conv_70",
+            "Conv_73",
+            "Conv_77",
+            "Conv_80",
+            "Conv_85",
+            "Conv_88",
+            "Conv_91",
+            "Conv_94",
+            "Conv_97",
+            "Conv_100",
+            "Conv_104",
+            "Conv_107",
+            "Conv_111",
+            "Conv_114",
+            "Conv_119",
+            "Conv_122",
+            "Conv_125",
+            "Conv_132",
+            "Conv_135",
+            "Conv_138",
+            "Conv_141",
+            "Conv_144",
+            "Conv_148",
+            "Conv_151",
+            "Conv_157",
+            "Conv_160",
+            "Conv_163",
+            "Conv_166",
+            "Conv_170",
+            "Conv_173",
+            "Conv_178",
+            "Conv_181",
+            "Conv_184",
+            "Conv_187",
+            "Conv_191",
+            "Conv_194",
+            "Conv_198",
+            "Conv_201",
+            "Conv_204",
+            "Conv_207",
+            "Conv_211",
+            "Conv_214",
+            "Conv_218",
+            "Conv_221",
+            "Conv_224",
+            "Conv_227",
+            "Conv_231",
+            "Conv_234",
+            "Conv_237",
+            "Conv_240",
+            "Conv_243",
+            "Conv_246",
+            "Conv_249",
+            "Conv_252",
+            "Conv_255",
+            "Conv_256",
+            "Conv_257",
+            "Conv_258",
+            "Conv_261",
+            "Conv_264",
+            "Conv_267",
+            "Conv_270",
+            "Conv_271",
+            "Conv_272",
+            "Conv_273",
+            "Conv_276",
+            "Conv_279",
+            "Conv_282",
+            "Conv_285",
+            "Conv_286",
+            "Conv_287"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Sigmoid": {
+          "count": 76,
+          "nodes": [
+            "Sigmoid_32",
+            "Sigmoid_35",
+            "Sigmoid_38",
+            "Sigmoid_41",
+            "Sigmoid_44",
+            "Sigmoid_47",
+            "Sigmoid_52",
+            "Sigmoid_55",
+            "Sigmoid_58",
+            "Sigmoid_61",
+            "Sigmoid_64",
+            "Sigmoid_67",
+            "Sigmoid_71",
+            "Sigmoid_74",
+            "Sigmoid_78",
+            "Sigmoid_81",
+            "Sigmoid_86",
+            "Sigmoid_89",
+            "Sigmoid_92",
+            "Sigmoid_95",
+            "Sigmoid_98",
+            "Sigmoid_101",
+            "Sigmoid_105",
+            "Sigmoid_108",
+            "Sigmoid_112",
+            "Sigmoid_115",
+            "Sigmoid_120",
+            "Sigmoid_123",
+            "Sigmoid_126",
+            "Sigmoid_133",
+            "Sigmoid_136",
+            "Sigmoid_139",
+            "Sigmoid_142",
+            "Sigmoid_145",
+            "Sigmoid_149",
+            "Sigmoid_152",
+            "Sigmoid_158",
+            "Sigmoid_161",
+            "Sigmoid_164",
+            "Sigmoid_167",
+            "Sigmoid_171",
+            "Sigmoid_174",
+            "Sigmoid_179",
+            "Sigmoid_182",
+            "Sigmoid_185",
+            "Sigmoid_188",
+            "Sigmoid_192",
+            "Sigmoid_195",
+            "Sigmoid_199",
+            "Sigmoid_202",
+            "Sigmoid_205",
+            "Sigmoid_208",
+            "Sigmoid_212",
+            "Sigmoid_215",
+            "Sigmoid_219",
+            "Sigmoid_222",
+            "Sigmoid_225",
+            "Sigmoid_228",
+            "Sigmoid_232",
+            "Sigmoid_235",
+            "Sigmoid_238",
+            "Sigmoid_241",
+            "Sigmoid_244",
+            "Sigmoid_247",
+            "Sigmoid_250",
+            "Sigmoid_253",
+            "Sigmoid_259",
+            "Sigmoid_262",
+            "Sigmoid_265",
+            "Sigmoid_268",
+            "Sigmoid_274",
+            "Sigmoid_277",
+            "Sigmoid_280",
+            "Sigmoid_283",
+            "Sigmoid_439",
+            "Sigmoid_441"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Mul": {
+          "count": 78,
+          "nodes": [
+            "Mul_33",
+            "Mul_36",
+            "Mul_39",
+            "Mul_42",
+            "Mul_45",
+            "Mul_48",
+            "Mul_53",
+            "Mul_56",
+            "Mul_59",
+            "Mul_62",
+            "Mul_65",
+            "Mul_68",
+            "Mul_72",
+            "Mul_75",
+            "Mul_79",
+            "Mul_82",
+            "Mul_87",
+            "Mul_90",
+            "Mul_93",
+            "Mul_96",
+            "Mul_99",
+            "Mul_102",
+            "Mul_106",
+            "Mul_109",
+            "Mul_113",
+            "Mul_116",
+            "Mul_121",
+            "Mul_124",
+            "Mul_127",
+            "Mul_134",
+            "Mul_137",
+            "Mul_140",
+            "Mul_143",
+            "Mul_146",
+            "Mul_150",
+            "Mul_153",
+            "Mul_159",
+            "Mul_162",
+            "Mul_165",
+            "Mul_168",
+            "Mul_172",
+            "Mul_175",
+            "Mul_180",
+            "Mul_183",
+            "Mul_186",
+            "Mul_189",
+            "Mul_193",
+            "Mul_196",
+            "Mul_200",
+            "Mul_203",
+            "Mul_206",
+            "Mul_209",
+            "Mul_213",
+            "Mul_216",
+            "Mul_220",
+            "Mul_223",
+            "Mul_226",
+            "Mul_229",
+            "Mul_233",
+            "Mul_236",
+            "Mul_239",
+            "Mul_242",
+            "Mul_245",
+            "Mul_248",
+            "Mul_251",
+            "Mul_254",
+            "Mul_260",
+            "Mul_263",
+            "Mul_266",
+            "Mul_269",
+            "Mul_275",
+            "Mul_278",
+            "Mul_281",
+            "Mul_284",
+            "Mul_449",
+            "Mul_454",
+            "Mul_472",
+            "Mul_501"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Add": {
+          "count": 11,
+          "nodes": [
+            "Add_49",
+            "Add_69",
+            "Add_76",
+            "Add_83",
+            "Add_103",
+            "Add_110",
+            "Add_117",
+            "Add_451",
+            "Add_464",
+            "Add_465",
+            "Add_502"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Concat": {
+          "count": 20,
+          "nodes": [
+            "Concat_50",
+            "Concat_84",
+            "Concat_118",
+            "Concat_131",
+            "Concat_147",
+            "Concat_156",
+            "Concat_169",
+            "Concat_177",
+            "Concat_190",
+            "Concat_197",
+            "Concat_210",
+            "Concat_217",
+            "Concat_230",
+            "Concat_438",
+            "Concat_440",
+            "Concat_442",
+            "Concat_470",
+            "Concat_512",
+            "Concat_516",
+            "Concat_519"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "MaxPool": {
+          "count": 3,
+          "nodes": [
+            "MaxPool_128",
+            "MaxPool_129",
+            "MaxPool_130"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Resize": {
+          "count": 2,
+          "nodes": [
+            "Resize_155",
+            "Resize_176"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Slice": {
+          "count": 2,
+          "nodes": [
+            "Slice_446",
+            "Slice_452"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Exp": {
+          "count": 1,
+          "nodes": [
+            "Exp_453"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Gather": {
+          "count": 14,
+          "nodes": [
+            "Gather_455",
+            "Gather_456",
+            "Gather_460",
+            "Gather_461",
+            "Gather_487",
+            "Gather_488",
+            "Gather_491",
+            "Gather_493",
+            "Gather_503",
+            "Gather_511",
+            "Gather_521",
+            "Gather_523",
+            "Gather_532",
+            "Gather_533"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Div": {
+          "count": 2,
+          "nodes": [
+            "Div_457",
+            "Div_462"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Sub": {
+          "count": 2,
+          "nodes": [
+            "Sub_458",
+            "Sub_463"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Unsqueeze": {
+          "count": 7,
+          "nodes": [
+            "Unsqueeze_466",
+            "Unsqueeze_467",
+            "Unsqueeze_468",
+            "Unsqueeze_469",
+            "Unsqueeze_471",
+            "Unsqueeze_510",
+            "Unsqueeze_513"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "ReduceMax": {
+          "count": 1,
+          "nodes": [
+            "ReduceMax_476"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Squeeze": {
+          "count": 2,
+          "nodes": [
+            "Squeeze_477",
+            "Squeeze_530"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "TopK": {
+          "count": 2,
+          "nodes": [
+            "TopK_485",
+            "TopK_529"
+          ],
+          "webgpu_op_supported": false,
+          "has_gpu_kernel": true
+        },
+        "NonMaxSuppression": {
+          "count": 1,
+          "nodes": [
+            "NonMaxSuppression_490"
+          ],
+          "webgpu_op_supported": false,
+          "has_gpu_kernel": true
+        },
+        "Flatten": {
+          "count": 1,
+          "nodes": [
+            "Flatten_500"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Shape": {
+          "count": 1,
+          "nodes": [
+            "Shape_522"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": false
+        },
+        "Less": {
+          "count": 1,
+          "nodes": [
+            "Less_526"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        },
+        "Where": {
+          "count": 1,
+          "nodes": [
+            "Where_527"
+          ],
+          "webgpu_op_supported": true,
+          "has_gpu_kernel": true
+        }
+      },
+      "unsupported_gpu_operator_nodes": 3,
+      "host_shape_operator_nodes": 13
+    }
+  }
+}

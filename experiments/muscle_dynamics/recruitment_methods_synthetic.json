@@ -1,0 +1,61 @@
+{
+  "created_utc": "2026-12-08T19:48:38.668721+00:00",
+  "model": "synthetic one-DOF elbow, 4 MuJoCo muscle actuators, Hill force-length-velocity + activation dynamics",
+  "human_validation": false,
+  "sample_hz": 25.0,
+  "frames": 40,
+  "split": "four seeded synthetic episodes train NMF rank-2 synergy basis; fifth independent episode test; test activations used only for scoring",
+  "test_frames_scored": 30,
+  "simulated_force_torque_relative_error_p95": 9.479613274909757e-16,
+  "muJoCo_force_activation_affine_relative_error_p95": 9.06573197062469e-16,
+  "exact_muJoCo_activation_dynamics_replay_rmse": 0.0,
+  "dynamics_optimizer": {
+    "optimizer_success": true,
+    "optimizer_status": 1,
+    "optimizer_nfev": 132,
+    "optimizer_cost": 0.00021113404104765722,
+    "optimizer_optimality": 1.9475572875330092e-05,
+    "initialization": "state-aware static estimate",
+    "jacobian_check_max_relative_error": 8.150603813359083e-10,
+    "jacobian_check_worst_numeric_column_norm": 5.444585668361176,
+    "optimizer_wall_time_s": 5.057083472998784
+  },
+  "learned_synergy_rank": 2,
+  "methods": {
+    "legacy_activation_times_fmax": {
+      "activation_rmse": 0.1428646259868527,
+      "activation_nrmse_test_p95_p05": 0.4805670462258396,
+      "mean_activation_correlation": 0.19970648651666628,
+      "torque_nrmse_rms": 3.5472866431473267
+    },
+    "static_state_aware_muJoCo_force": {
+      "activation_rmse": 0.20845743060836253,
+      "activation_nrmse_test_p95_p05": 0.7012076712433187,
+      "mean_activation_correlation": 0.10760193463194476,
+      "torque_nrmse_rms": 2.449830037463512e-06
+    },
+    "temporal_smooth_state_aware": {
+      "activation_rmse": 0.19224001593407594,
+      "activation_nrmse_test_p95_p05": 0.646655643310535,
+      "mean_activation_correlation": 0.22007099307695854,
+      "torque_nrmse_rms": 1.883392404144554e-05
+    },
+    "dynamic_activation_dynamics": {
+      "activation_rmse": 0.20040790996576796,
+      "activation_nrmse_test_p95_p05": 0.6741307490729448,
+      "mean_activation_correlation": 0.18165114922926295,
+      "torque_nrmse_rms": 8.938744415344952e-06
+    },
+    "learned_rank2_synergies": {
+      "activation_rmse": 0.13608187492533527,
+      "activation_nrmse_test_p95_p05": 0.4577512748590453,
+      "mean_activation_correlation": -0.15269565838169424,
+      "torque_nrmse_rms": 1.7367999064859784e-13
+    }
+  },
+  "limitations": [
+    "synthetic one-joint model, not human data",
+    "one observed torque for four muscle activations remains structurally non-identifiable",
+    "the learned synergy result is not a clinically validated recruitment estimate"
+  ]
+}

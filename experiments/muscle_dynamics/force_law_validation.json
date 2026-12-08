@@ -1,0 +1,181 @@
+{
+  "created_utc": "2026-12-08T18:28:57.382618+00:00",
+  "dataset": "MyoFullBody via myo_sim.load('myofullbody')",
+  "human_validation": false,
+  "states": [
+    {
+      "state": "rest",
+      "nonzero_pose_offsets_rad": {},
+      "nonzero_joint_velocities_rad_s": {},
+      "passive_force_norm_N": 1300.694027061267,
+      "active_capacity_norm_N": 14029.84830303196,
+      "capacity_over_isometric_fmax": {
+        "mean": 0.8868786083409331,
+        "p50": 0.9806800852544928,
+        "p95": 0.9998724393741543,
+        "max": 0.9999992292066989
+      },
+      "fraction_of_actuators_with_nonzero_passive_force": 0.3701923076923077,
+      "legacy_fmax_optimizer_model_residual": 0.635410981945064,
+      "legacy_fmax_optimizer_realized_mujoco_residual": 1.545918895029011,
+      "hill_force_aware_optimizer_realized_residual": 1.307548136926936e-06,
+      "hill_optimizer_activation_rmse_vs_planted": 0.3804954688386952,
+      "force_to_generalized_torque_relative_error": 8.536049488812879e-17,
+      "force_interpolation_relative_error": 4.2964969193836575e-17,
+      "muscle_length_range_model_units": [
+        0.02126739113126014,
+        0.6903030760288519
+      ],
+      "muscle_velocity_range_model_units_per_s": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "state": "flexed_static",
+      "nonzero_pose_offsets_rad": {
+        "hip_flexion_r": 0.15,
+        "knee_angle_r": 0.45,
+        "ankle_angle_r": -0.08,
+        "elv_angle_r": 0.2,
+        "elbow_flexion_r": 0.35
+      },
+      "nonzero_joint_velocities_rad_s": {},
+      "passive_force_norm_N": 1261.096942438785,
+      "active_capacity_norm_N": 14005.104905360744,
+      "capacity_over_isometric_fmax": {
+        "mean": 0.8888903989097569,
+        "p50": 0.9816653032148971,
+        "p95": 0.9998883129684977,
+        "max": 0.9999992292066989
+      },
+      "fraction_of_actuators_with_nonzero_passive_force": 0.36778846153846156,
+      "legacy_fmax_optimizer_model_residual": 0.6448782336275607,
+      "legacy_fmax_optimizer_realized_mujoco_residual": 1.5565895284113316,
+      "hill_force_aware_optimizer_realized_residual": 1.1256067710774872e-06,
+      "hill_optimizer_activation_rmse_vs_planted": 0.36980538338633745,
+      "force_to_generalized_torque_relative_error": 9.761450956683056e-17,
+      "force_interpolation_relative_error": 9.126290394776309e-18,
+      "muscle_length_range_model_units": [
+        0.02126739113126014,
+        0.6903030760288519
+      ],
+      "muscle_velocity_range_model_units_per_s": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "state": "flexed_moving",
+      "nonzero_pose_offsets_rad": {
+        "hip_flexion_r": 0.15,
+        "knee_angle_r": 0.45,
+        "ankle_angle_r": -0.08,
+        "elv_angle_r": 0.2,
+        "elbow_flexion_r": 0.35
+      },
+      "nonzero_joint_velocities_rad_s": {
+        "hip_flexion_r": 0.25,
+        "knee_angle_r": -0.65,
+        "ankle_angle_r": 0.3,
+        "elv_angle_r": 0.35,
+        "elbow_flexion_r": -0.3
+      },
+      "passive_force_norm_N": 1261.096942438785,
+      "active_capacity_norm_N": 14195.080529495523,
+      "capacity_over_isometric_fmax": {
+        "mean": 0.8900046476076089,
+        "p50": 0.9806800852544928,
+        "p95": 1.0040191588668024,
+        "max": 1.06319852872558
+      },
+      "fraction_of_actuators_with_nonzero_passive_force": 0.36778846153846156,
+      "legacy_fmax_optimizer_model_residual": 0.6206914022162509,
+      "legacy_fmax_optimizer_realized_mujoco_residual": 1.621986420703888,
+      "hill_force_aware_optimizer_realized_residual": 1.5871708932165137e-06,
+      "hill_optimizer_activation_rmse_vs_planted": 0.3800101632964527,
+      "force_to_generalized_torque_relative_error": 9.244338368438834e-17,
+      "force_interpolation_relative_error": 4.179511102669294e-17,
+      "muscle_length_range_model_units": [
+        0.02126739113126014,
+        0.6903030760288519
+      ],
+      "muscle_velocity_range_model_units_per_s": [
+        -0.015739651231136995,
+        0.04588445526587061
+      ]
+    }
+  ],
+  "activation_identifiability": {
+    "observed_torque_dofs": 10,
+    "actuator_count": 416,
+    "active_map_rank": 10,
+    "nullity_lower_bound": 406,
+    "torque_target_generated_from_known_activation_vector": true,
+    "planted_nonzero_activations": 24,
+    "intervals_for_random_actuators": {
+      "PECM2": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 1.0,
+        "width": 1.0
+      },
+      "BRD": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 1.0,
+        "width": 1.0
+      },
+      "EDC2_l": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 1.0,
+        "width": 1.0
+      },
+      "FDS5_l": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 1.0,
+        "width": 1.0
+      },
+      "glmin2_l": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 1.0,
+        "width": 1.0
+      },
+      "addlong_l": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 1.0,
+        "width": 1.0
+      },
+      "gaslat_r": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 0.30301977707206684,
+        "width": 0.30301977707206684
+      },
+      "tibpost_r": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 1.0,
+        "width": 1.0
+      },
+      "SUBSC": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 1.0,
+        "width": 1.0
+      },
+      "ehl_l": {
+        "planted_activation": 0.0,
+        "feasible_min": 0.0,
+        "feasible_max": 1.0,
+        "width": 1.0
+      }
+    },
+    "median_interval_width": 1.0,
+    "fraction_intervals_covering_full_unit_range": 0.9
+  }
+}
