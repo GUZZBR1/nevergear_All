@@ -1,0 +1,1537 @@
+{
+  "source": "PhysioNet Multimodal Gait Dataset v1.0.0, speed 1.0 m/s",
+  "n_subjects": 12,
+  "emg_target": "12-channel manufacturer-processed mean absolute value (MAV), volts; not raw EMG or force",
+  "timebase": "EMG X[s] timestamps paired to IMU frame/60 Hz and force sample/1000 Hz, common zero-origin assumption; EMG/IMU trigger-synchronized by source protocol, treadmill force plate started manually and is near-synchronous; exported FP timestamp fields are constant zero",
+  "force_alignment": "no per-sample force clock or trigger is present in CSV; GRF-input results are a sensitivity experiment, not an exact synchronized biomechanical estimate",
+  "test_emg_used_for_alignment": false,
+  "subjects": [
+    {
+      "subject": "S10",
+      "emg_samples": 969,
+      "imu_frames": 3603,
+      "force_samples": 60000,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.03333333333333,
+      "force_duration_s": 59.999,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S12",
+      "emg_samples": 969,
+      "imu_frames": 3603,
+      "force_samples": 59997,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.03333333333333,
+      "force_duration_s": 59.996,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S13",
+      "emg_samples": 969,
+      "imu_frames": 3603,
+      "force_samples": 59993,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.03333333333333,
+      "force_duration_s": 59.992,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S14",
+      "emg_samples": 969,
+      "imu_frames": 3606,
+      "force_samples": 60000,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.083333333333336,
+      "force_duration_s": 59.999,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S15",
+      "emg_samples": 969,
+      "imu_frames": 3603,
+      "force_samples": 60000,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.03333333333333,
+      "force_duration_s": 59.999,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S1",
+      "emg_samples": 985,
+      "imu_frames": 3913,
+      "force_samples": 57152,
+      "emg_duration_s": 61.3730769230768,
+      "imu_duration_s": 65.2,
+      "force_duration_s": 57.151,
+      "paired_samples": 917,
+      "paired_duration_s": 57.07384615384604,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S4",
+      "emg_samples": 969,
+      "imu_frames": 3602,
+      "force_samples": 60000,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.016666666666666,
+      "force_duration_s": 59.999,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S5",
+      "emg_samples": 969,
+      "imu_frames": 3602,
+      "force_samples": 60000,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.016666666666666,
+      "force_duration_s": 59.999,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S6",
+      "emg_samples": 969,
+      "imu_frames": 3602,
+      "force_samples": 60000,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.016666666666666,
+      "force_duration_s": 59.999,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S7",
+      "emg_samples": 969,
+      "imu_frames": 3602,
+      "force_samples": 60000,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.016666666666666,
+      "force_duration_s": 59.999,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S8",
+      "emg_samples": 969,
+      "imu_frames": 3603,
+      "force_samples": 60000,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.03333333333333,
+      "force_duration_s": 59.999,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    },
+    {
+      "subject": "S9",
+      "emg_samples": 969,
+      "imu_frames": 3602,
+      "force_samples": 60000,
+      "emg_duration_s": 60.37615384615373,
+      "imu_duration_s": 60.016666666666666,
+      "force_duration_s": 59.999,
+      "paired_samples": 962,
+      "paired_duration_s": 59.877692307692186,
+      "force_timestamp_constant_zero": true
+    }
+  ],
+  "sampling_hz": {
+    "emg_mav": 16.05,
+    "imu": 60,
+    "force_plate": 1000
+  },
+  "split": "four folds by participant, three test participants per fold; all baseline, scales, feature normalization, NMF and ridge fitting use training participants only",
+  "test_data_used_for_training": false,
+  "force_model_note": "GRF is included as an input only in the explicitly named sensitivity model; the primary deployable comparison uses IMU kinematics only",
+  "folds": [
+    {
+      "fold": 0,
+      "held_out_subjects": [
+        "S10",
+        "S15",
+        "S6"
+      ],
+      "train_subjects": 9,
+      "test_samples": 2886,
+      "methods": {
+        "kinematic_ridge": {
+          "mean_correlation": 0.35786013127647687,
+          "median_nrmse_test_p95_p05": 0.4081005011898029,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.5987245186026259,
+              "nrmse_test_p95_p05": 0.3041103976170709
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.7315390485083683,
+              "nrmse_test_p95_p05": 0.2558269413188301
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": 0.014857561852095526,
+              "nrmse_test_p95_p05": 0.7171129541853545
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": 0.2035844706232518,
+              "nrmse_test_p95_p05": 5.277771100770693
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": -0.21015985671950585,
+              "nrmse_test_p95_p05": 0.647391084382068
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.3367265500121165,
+              "nrmse_test_p95_p05": 0.4300773715496365
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.26155230315000905,
+              "nrmse_test_p95_p05": 0.3861236308299693
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.4925258210288034,
+              "nrmse_test_p95_p05": 0.6256939638725895
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.5652082123477544,
+              "nrmse_test_p95_p05": 0.3440121187502773
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.08370191860403822,
+              "nrmse_test_p95_p05": 4.906246615615824
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.574277088798991,
+              "nrmse_test_p95_p05": 0.2566720601810912
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.6417839385091739,
+              "nrmse_test_p95_p05": 0.2642798651814584
+            }
+          ]
+        },
+        "temporal_ridge": {
+          "mean_correlation": 0.36243530486348763,
+          "median_nrmse_test_p95_p05": 0.41298708160900854,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.6561664918778687,
+              "nrmse_test_p95_p05": 0.29556613346462285
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.7119965566291839,
+              "nrmse_test_p95_p05": 0.25579511228985186
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": 0.07972294531352582,
+              "nrmse_test_p95_p05": 0.973227705665685
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": 0.17662024668778362,
+              "nrmse_test_p95_p05": 5.893117653822678
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": -0.1763220656801811,
+              "nrmse_test_p95_p05": 0.771016707416246
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.2970662951722143,
+              "nrmse_test_p95_p05": 0.42142567092468813
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.18026298194770166,
+              "nrmse_test_p95_p05": 0.4045484922933289
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.49537641174886926,
+              "nrmse_test_p95_p05": 0.6899836639876973
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.6398171886144655,
+              "nrmse_test_p95_p05": 0.37507678181656595
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.11455423775072777,
+              "nrmse_test_p95_p05": 5.193121522676533
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.5160385800837994,
+              "nrmse_test_p95_p05": 0.25638609219256003
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.657923788215893,
+              "nrmse_test_p95_p05": 0.25685266822833486
+            }
+          ]
+        },
+        "temporal_plus_grf_ridge": {
+          "mean_correlation": 0.358979260534716,
+          "median_nrmse_test_p95_p05": 0.4218093178391107,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.6664562975425591,
+              "nrmse_test_p95_p05": 0.28830358422655256
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.7231498054887738,
+              "nrmse_test_p95_p05": 0.2559927467346067
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": 0.08625814021743844,
+              "nrmse_test_p95_p05": 1.001361501797678
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": 0.22459957791852952,
+              "nrmse_test_p95_p05": 5.001008836318558
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": -0.1451255145652001,
+              "nrmse_test_p95_p05": 0.8376786189619667
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.22442196549142554,
+              "nrmse_test_p95_p05": 0.41812690103800026
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.10860830273863141,
+              "nrmse_test_p95_p05": 0.41804317727343526
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.5227719130869605,
+              "nrmse_test_p95_p05": 0.6813007765575199
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.6647542295713633,
+              "nrmse_test_p95_p05": 0.42549173464022116
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.0673328162306803,
+              "nrmse_test_p95_p05": 4.563569809906961
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.49479486814219387,
+              "nrmse_test_p95_p05": 0.25994554679804166
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.6697287245532366,
+              "nrmse_test_p95_p05": 0.2549815695918146
+            }
+          ]
+        },
+        "synergy_ridge": {
+          "mean_correlation": 0.2661001636626053,
+          "median_nrmse_test_p95_p05": 0.41324865626102764,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.41175465780369586,
+              "nrmse_test_p95_p05": 0.35369880688917976
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.6650038360986131,
+              "nrmse_test_p95_p05": 0.27409346612038926
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": 0.07162975033389767,
+              "nrmse_test_p95_p05": 0.8056602859742057
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": 0.0016892419017016586,
+              "nrmse_test_p95_p05": 6.725432029889097
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": -0.2674944713406341,
+              "nrmse_test_p95_p05": 0.8634620525693931
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": -0.05501439468757376,
+              "nrmse_test_p95_p05": 0.44650609701339666
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.4415343872383849,
+              "nrmse_test_p95_p05": 0.37404806795312023
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.3594717962790288,
+              "nrmse_test_p95_p05": 0.5737164708244948
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.6517207835281902,
+              "nrmse_test_p95_p05": 0.3799912155086586
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.1883310851577838,
+              "nrmse_test_p95_p05": 4.920632036448221
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.4124287460738491,
+              "nrmse_test_p95_p05": 0.2756810817670823
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.31214654556432664,
+              "nrmse_test_p95_p05": 0.31310230675798256
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fold": 1,
+      "held_out_subjects": [
+        "S1",
+        "S12",
+        "S7"
+      ],
+      "train_subjects": 9,
+      "test_samples": 2841,
+      "methods": {
+        "kinematic_ridge": {
+          "mean_correlation": 0.20897822498463495,
+          "median_nrmse_test_p95_p05": 0.4436561505201279,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.42293734287066,
+              "nrmse_test_p95_p05": 0.428100907167481
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.5762640315626518,
+              "nrmse_test_p95_p05": 0.34084937711067886
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.23942942809550002,
+              "nrmse_test_p95_p05": 0.5416780325304108
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": 0.10130874508933974,
+              "nrmse_test_p95_p05": 0.696998825237555
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": -0.1776988356515782,
+              "nrmse_test_p95_p05": 0.6575833744540217
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.3473991788102756,
+              "nrmse_test_p95_p05": 0.526717107223308
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.0034950994368024516,
+              "nrmse_test_p95_p05": 0.4436596109106387
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.16722967042860976,
+              "nrmse_test_p95_p05": 0.4436526901296171
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.46740117785547264,
+              "nrmse_test_p95_p05": 0.33197377272665674
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": -0.04661998402927359,
+              "nrmse_test_p95_p05": 3.082207206246208
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.4305011555220002,
+              "nrmse_test_p95_p05": 0.38565639573295685
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.4549505460161586,
+              "nrmse_test_p95_p05": 0.3322008969038936
+            }
+          ]
+        },
+        "temporal_ridge": {
+          "mean_correlation": 0.21509270276452938,
+          "median_nrmse_test_p95_p05": 0.45323256997082617,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.47684405774887906,
+              "nrmse_test_p95_p05": 0.4175247189748546
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.5783924452429394,
+              "nrmse_test_p95_p05": 0.35547277184452686
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.29286293969317595,
+              "nrmse_test_p95_p05": 0.5488875087528292
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": -0.1605082810829348,
+              "nrmse_test_p95_p05": 0.7020518456653894
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": -0.11136561801889733,
+              "nrmse_test_p95_p05": 0.6526308852679386
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.4157662489766986,
+              "nrmse_test_p95_p05": 0.456745067126922
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.012187720634995515,
+              "nrmse_test_p95_p05": 0.48228029726133964
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.17265038561421195,
+              "nrmse_test_p95_p05": 0.4497200728147303
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.63328005012488,
+              "nrmse_test_p95_p05": 0.31275854420747423
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": -0.1082099979870946,
+              "nrmse_test_p95_p05": 3.6478216302458577
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.46283381789801453,
+              "nrmse_test_p95_p05": 0.37682188685733076
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.5021045437158361,
+              "nrmse_test_p95_p05": 0.3220220617889143
+            }
+          ]
+        },
+        "temporal_plus_grf_ridge": {
+          "mean_correlation": 0.16673585289265658,
+          "median_nrmse_test_p95_p05": 0.4686511906192904,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.5400358558846023,
+              "nrmse_test_p95_p05": 0.4115879652123577
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.4859008574625072,
+              "nrmse_test_p95_p05": 0.39140184958926505
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.27847974812500226,
+              "nrmse_test_p95_p05": 0.5570746378025441
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": -0.3070156672860969,
+              "nrmse_test_p95_p05": 0.7264069703809961
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": 0.05675616833205036,
+              "nrmse_test_p95_p05": 0.6298954676694937
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.11786907855445908,
+              "nrmse_test_p95_p05": 0.7377998271517119
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": -0.02441193595486426,
+              "nrmse_test_p95_p05": 0.49255179595091086
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.1595096550011502,
+              "nrmse_test_p95_p05": 0.44475058528766986
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.5459285829603266,
+              "nrmse_test_p95_p05": 0.31939219595467055
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": -0.20181401920200956,
+              "nrmse_test_p95_p05": 5.397515812981896
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.3996846735919019,
+              "nrmse_test_p95_p05": 0.4182133866411224
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.5068667334928538,
+              "nrmse_test_p95_p05": 0.3210688848136777
+            }
+          ]
+        },
+        "synergy_ridge": {
+          "mean_correlation": 0.2459537610390071,
+          "median_nrmse_test_p95_p05": 0.4456694653702382,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.3696812424227405,
+              "nrmse_test_p95_p05": 0.37294890083646765
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.5012157625145023,
+              "nrmse_test_p95_p05": 0.35059241034027333
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.038517138366105146,
+              "nrmse_test_p95_p05": 0.5296280952914011
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": 0.03889781587428158,
+              "nrmse_test_p95_p05": 0.7018457462506311
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": 0.31184689128081716,
+              "nrmse_test_p95_p05": 0.6250652754392841
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.2685693514161416,
+              "nrmse_test_p95_p05": 0.5763891704739926
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": -0.019930506636387624,
+              "nrmse_test_p95_p05": 0.4488297401922494
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.1882203550256107,
+              "nrmse_test_p95_p05": 0.44250919054822696
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.4851254577330326,
+              "nrmse_test_p95_p05": 0.3371389576080099
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.028632845185146326,
+              "nrmse_test_p95_p05": 4.847859273503963
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.3330075039193846,
+              "nrmse_test_p95_p05": 0.417585741726023
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.48469555209892046,
+              "nrmse_test_p95_p05": 0.32689391258774964
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "held_out_subjects": [
+        "S13",
+        "S4",
+        "S8"
+      ],
+      "train_subjects": 9,
+      "test_samples": 2886,
+      "methods": {
+        "kinematic_ridge": {
+          "mean_correlation": 0.34015827060673093,
+          "median_nrmse_test_p95_p05": 0.556239398400074,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.7487841092614382,
+              "nrmse_test_p95_p05": 0.25082250201514056
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.6651485745103239,
+              "nrmse_test_p95_p05": 0.2692431405506339
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.05500573885746913,
+              "nrmse_test_p95_p05": 0.8242917980925342
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": 0.2636830422043806,
+              "nrmse_test_p95_p05": 0.7676329725635849
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": 0.054618770549238534,
+              "nrmse_test_p95_p05": 1.0000181295709758
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.28453466470751176,
+              "nrmse_test_p95_p05": 0.7377971262356825
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.3051149915532848,
+              "nrmse_test_p95_p05": 0.35910232982909746
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.11826098565204715,
+              "nrmse_test_p95_p05": 0.4714795553666523
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.2878811791364734,
+              "nrmse_test_p95_p05": 0.7251510882650041
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.1992630909705419,
+              "nrmse_test_p95_p05": 0.6409992414334956
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.5151521687354541,
+              "nrmse_test_p95_p05": 0.3259617742234337
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.6944634088575458,
+              "nrmse_test_p95_p05": 0.2542338867767582
+            }
+          ]
+        },
+        "temporal_ridge": {
+          "mean_correlation": 0.31585714562616246,
+          "median_nrmse_test_p95_p05": 0.562489899961615,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.7301254976697868,
+              "nrmse_test_p95_p05": 0.2755156720591341
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.6933413741077634,
+              "nrmse_test_p95_p05": 0.25967018825849003
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.1774133288742754,
+              "nrmse_test_p95_p05": 0.9600469965980515
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": 0.2526416475092962,
+              "nrmse_test_p95_p05": 0.6967651055533604
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": 0.11671625240912194,
+              "nrmse_test_p95_p05": 1.053310914656742
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.1703070682015053,
+              "nrmse_test_p95_p05": 0.9032530714096316
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.3075777646659074,
+              "nrmse_test_p95_p05": 0.36159343252206944
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.11314668720629086,
+              "nrmse_test_p95_p05": 0.48642726272712067
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.235983573081104,
+              "nrmse_test_p95_p05": 0.8080232025046008
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.16455306984672455,
+              "nrmse_test_p95_p05": 0.6385525371961095
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.48718396019786675,
+              "nrmse_test_p95_p05": 0.33462200807585873
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.6961221814928573,
+              "nrmse_test_p95_p05": 0.2603013874189276
+            }
+          ]
+        },
+        "temporal_plus_grf_ridge": {
+          "mean_correlation": 0.2757625906158054,
+          "median_nrmse_test_p95_p05": 0.6578712449395394,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.7486946876692324,
+              "nrmse_test_p95_p05": 0.2750903935728176
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.7153031725719662,
+              "nrmse_test_p95_p05": 0.2519082905396632
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.15696771422054462,
+              "nrmse_test_p95_p05": 1.0347282871247696
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": 0.10548054343887729,
+              "nrmse_test_p95_p05": 1.8467459426495594
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": 0.3472662748606571,
+              "nrmse_test_p95_p05": 1.1124652506708357
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.19156720515302614,
+              "nrmse_test_p95_p05": 0.8935521397084831
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.3198708001613789,
+              "nrmse_test_p95_p05": 0.3592476831661301
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": -0.12362809671646972,
+              "nrmse_test_p95_p05": 0.6078884085521346
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.2408124853178386,
+              "nrmse_test_p95_p05": 0.8025915804546262
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": -0.253252787149027,
+              "nrmse_test_p95_p05": 0.7078540813269443
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.4808336223803573,
+              "nrmse_test_p95_p05": 0.3425981514541164
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.6931708939223724,
+              "nrmse_test_p95_p05": 0.25267028048122897
+            }
+          ]
+        },
+        "synergy_ridge": {
+          "mean_correlation": 0.23589161897683839,
+          "median_nrmse_test_p95_p05": 0.5437763577551146,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.4947832694412801,
+              "nrmse_test_p95_p05": 0.3303249013118129
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.468838183174002,
+              "nrmse_test_p95_p05": 0.31936516058928516
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": 0.06300825311391395,
+              "nrmse_test_p95_p05": 0.9490248350020941
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": -0.14550217905981358,
+              "nrmse_test_p95_p05": 0.7295019417595496
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": 0.06439479712956749,
+              "nrmse_test_p95_p05": 0.7656045663344989
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.26567348044341554,
+              "nrmse_test_p95_p05": 0.8690174483941311
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.36847316400360236,
+              "nrmse_test_p95_p05": 0.3484427958680075
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": -0.14814944105908098,
+              "nrmse_test_p95_p05": 0.4404952254251154
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.25068275206995033,
+              "nrmse_test_p95_p05": 0.8496564686018592
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.13583122005143855,
+              "nrmse_test_p95_p05": 0.6470574900851138
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.37882686482267763,
+              "nrmse_test_p95_p05": 0.34167718285563997
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.633839063591107,
+              "nrmse_test_p95_p05": 0.27666516662177304
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fold": 3,
+      "held_out_subjects": [
+        "S14",
+        "S5",
+        "S9"
+      ],
+      "train_subjects": 9,
+      "test_samples": 2886,
+      "methods": {
+        "kinematic_ridge": {
+          "mean_correlation": 0.24768769165111149,
+          "median_nrmse_test_p95_p05": 0.5092647176068258,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.5221992662016036,
+              "nrmse_test_p95_p05": 0.30501239742359754
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.5033015719682282,
+              "nrmse_test_p95_p05": 0.31650569871112183
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.2160088902172619,
+              "nrmse_test_p95_p05": 1.764736524534887
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": -0.06423987987322374,
+              "nrmse_test_p95_p05": 1.1350737467958627
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": -0.011128927214213878,
+              "nrmse_test_p95_p05": 269105549386.79736
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.38590640400680454,
+              "nrmse_test_p95_p05": 0.3594010212254581
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.15021435425325136,
+              "nrmse_test_p95_p05": 0.3400391405086099
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.16399294763208425,
+              "nrmse_test_p95_p05": 1.0563838975240702
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.2469000073764863,
+              "nrmse_test_p95_p05": 0.46405091353705835
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.3398108049997293,
+              "nrmse_test_p95_p05": 2.6171888381288997
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.4531822359381336,
+              "nrmse_test_p95_p05": 0.5544785216765933
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.49812240474171615,
+              "nrmse_test_p95_p05": 0.3373744390514613
+            }
+          ]
+        },
+        "temporal_ridge": {
+          "mean_correlation": 0.22523611374482264,
+          "median_nrmse_test_p95_p05": 0.5384180673265171,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.5205057635394483,
+              "nrmse_test_p95_p05": 0.3066856516337351
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.429273244579615,
+              "nrmse_test_p95_p05": 0.3411729734208822
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.3134883484875049,
+              "nrmse_test_p95_p05": 2.1400169834367695
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": -0.14064479976621083,
+              "nrmse_test_p95_p05": 1.3060868360570945
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": -0.01832917447122712,
+              "nrmse_test_p95_p05": 265346767774.02185
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.4346892918151623,
+              "nrmse_test_p95_p05": 0.347507195030489
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.09378717988300404,
+              "nrmse_test_p95_p05": 0.3507520616283271
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.11606042128495382,
+              "nrmse_test_p95_p05": 1.2895852001754098
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.1726789764880528,
+              "nrmse_test_p95_p05": 0.5109548674534503
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.45921984016634787,
+              "nrmse_test_p95_p05": 2.601378629801554
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.43463369271027125,
+              "nrmse_test_p95_p05": 0.5658812671995838
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.5144472771959592,
+              "nrmse_test_p95_p05": 0.3333318671586461
+            }
+          ]
+        },
+        "temporal_plus_grf_ridge": {
+          "mean_correlation": 0.13067743579690702,
+          "median_nrmse_test_p95_p05": 0.555923692277855,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.4903688601803854,
+              "nrmse_test_p95_p05": 0.310048495016706
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.4186789202692697,
+              "nrmse_test_p95_p05": 0.34207674734439214
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.20838045188567725,
+              "nrmse_test_p95_p05": 2.087698100977837
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": -0.1342548753395684,
+              "nrmse_test_p95_p05": 1.2556006901622772
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": 0.03361133122717059,
+              "nrmse_test_p95_p05": 327568527386.65405
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.26848782896834766,
+              "nrmse_test_p95_p05": 0.4362237744734717
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": -0.11342254654346526,
+              "nrmse_test_p95_p05": 0.38238047069229336
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": 0.05970230952728465,
+              "nrmse_test_p95_p05": 1.475728898806701
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": 0.13616190809491796,
+              "nrmse_test_p95_p05": 0.529487621655168
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": -0.16875276735936348,
+              "nrmse_test_p95_p05": 2.250350248177131
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.3839258747035931,
+              "nrmse_test_p95_p05": 0.582359762900542
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.40200283771998974,
+              "nrmse_test_p95_p05": 0.37703151821097686
+            }
+          ]
+        },
+        "synergy_ridge": {
+          "mean_correlation": 0.1528043670040537,
+          "median_nrmse_test_p95_p05": 0.5135585560360133,
+          "per_channel": [
+            {
+              "channel": "R tibialis anterior",
+              "correlation": 0.4163331313534065,
+              "nrmse_test_p95_p05": 0.3168080192657075
+            },
+            {
+              "channel": "L tibialis anterior",
+              "correlation": 0.4962215434975169,
+              "nrmse_test_p95_p05": 0.308294903332183
+            },
+            {
+              "channel": "R vastus lateralis",
+              "correlation": -0.2839238660955159,
+              "nrmse_test_p95_p05": 2.0649927859170307
+            },
+            {
+              "channel": "L vastus lateralis",
+              "correlation": -0.11952939529688168,
+              "nrmse_test_p95_p05": 0.8032917280298678
+            },
+            {
+              "channel": "R rectus femoris",
+              "correlation": 0.019788075192061667,
+              "nrmse_test_p95_p05": 284530068013.3821
+            },
+            {
+              "channel": "L rectus femoris",
+              "correlation": 0.3293829832081634,
+              "nrmse_test_p95_p05": 0.376544873589453
+            },
+            {
+              "channel": "R gastrocnemius medial",
+              "correlation": 0.002609970261229631,
+              "nrmse_test_p95_p05": 0.3515336237589829
+            },
+            {
+              "channel": "L gastrocnemius medial",
+              "correlation": -0.049267892662492034,
+              "nrmse_test_p95_p05": 1.010582922905486
+            },
+            {
+              "channel": "R semitendinosus",
+              "correlation": -0.0798334151762582,
+              "nrmse_test_p95_p05": 0.6116849974003813
+            },
+            {
+              "channel": "L semitendinosus",
+              "correlation": 0.11780212965755602,
+              "nrmse_test_p95_p05": 3.388766896521418
+            },
+            {
+              "channel": "R gastrocnemius lateral",
+              "correlation": 0.4869058675753141,
+              "nrmse_test_p95_p05": 0.41543211467164526
+            },
+            {
+              "channel": "L gastrocnemius lateral",
+              "correlation": 0.4971632725345438,
+              "nrmse_test_p95_p05": 0.3261040232382813
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "overall": {
+    "kinematic_ridge": {
+      "mean_correlation": 0.27018552701166304,
+      "median_nrmse_test_p95_p05": 0.32126489210640635,
+      "per_channel": [
+        {
+          "channel": "R tibialis anterior",
+          "correlation": 0.5458620518688395,
+          "nrmse_test_p95_p05": 0.2906828693513962
+        },
+        {
+          "channel": "L tibialis anterior",
+          "correlation": 0.6098994100055677,
+          "nrmse_test_p95_p05": 0.2860678851410165
+        },
+        {
+          "channel": "R vastus lateralis",
+          "correlation": -0.07743557034365356,
+          "nrmse_test_p95_p05": 0.283312643021602
+        },
+        {
+          "channel": "L vastus lateralis",
+          "correlation": 0.13579241512653062,
+          "nrmse_test_p95_p05": 0.33968599346027645
+        },
+        {
+          "channel": "R rectus femoris",
+          "correlation": -0.13483242205081875,
+          "nrmse_test_p95_p05": 0.34206601209205156
+        },
+        {
+          "channel": "L rectus femoris",
+          "correlation": 0.2897092728375846,
+          "nrmse_test_p95_p05": 0.28522308757355264
+        },
+        {
+          "channel": "R gastrocnemius medial",
+          "correlation": 0.11228299800612491,
+          "nrmse_test_p95_p05": 0.39531341231035894
+        },
+        {
+          "channel": "L gastrocnemius medial",
+          "correlation": 0.1689065367965075,
+          "nrmse_test_p95_p05": 0.242480623007475
+        },
+        {
+          "channel": "R semitendinosus",
+          "correlation": 0.3377135396552162,
+          "nrmse_test_p95_p05": 0.36735001564711955
+        },
+        {
+          "channel": "L semitendinosus",
+          "correlation": 0.2758890380804423,
+          "nrmse_test_p95_p05": 0.3318698794766069
+        },
+        {
+          "channel": "R gastrocnemius lateral",
+          "correlation": 0.4342936588231425,
+          "nrmse_test_p95_p05": 0.3376795345044689
+        },
+        {
+          "channel": "L gastrocnemius lateral",
+          "correlation": 0.5441453953344726,
+          "nrmse_test_p95_p05": 0.3106599047362058
+        }
+      ]
+    },
+    "temporal_ridge": {
+      "mean_correlation": 0.26779976026998625,
+      "median_nrmse_test_p95_p05": 0.31838665178597064,
+      "per_channel": [
+        {
+          "channel": "R tibialis anterior",
+          "correlation": 0.5613230921395811,
+          "nrmse_test_p95_p05": 0.2887664136731707
+        },
+        {
+          "channel": "L tibialis anterior",
+          "correlation": 0.5938545285620724,
+          "nrmse_test_p95_p05": 0.29297510738038657
+        },
+        {
+          "channel": "R vastus lateralis",
+          "correlation": -0.0864335952315186,
+          "nrmse_test_p95_p05": 0.29466092388417553
+        },
+        {
+          "channel": "L vastus lateralis",
+          "correlation": 0.08991821877332852,
+          "nrmse_test_p95_p05": 0.34504969393869045
+        },
+        {
+          "channel": "R rectus femoris",
+          "correlation": -0.08926359036876164,
+          "nrmse_test_p95_p05": 0.34138441351598836
+        },
+        {
+          "channel": "L rectus femoris",
+          "correlation": 0.28731668033910507,
+          "nrmse_test_p95_p05": 0.28633712257232885
+        },
+        {
+          "channel": "R gastrocnemius medial",
+          "correlation": 0.07430209357485665,
+          "nrmse_test_p95_p05": 0.41254033747738195
+        },
+        {
+          "channel": "L gastrocnemius medial",
+          "correlation": 0.12257007616154374,
+          "nrmse_test_p95_p05": 0.25059234396732183
+        },
+        {
+          "channel": "R semitendinosus",
+          "correlation": 0.384276108609946,
+          "nrmse_test_p95_p05": 0.36481333503045926
+        },
+        {
+          "channel": "L semitendinosus",
+          "correlation": 0.2588799732795879,
+          "nrmse_test_p95_p05": 0.3321291508034541
+        },
+        {
+          "channel": "R gastrocnemius lateral",
+          "correlation": 0.44513367519021085,
+          "nrmse_test_p95_p05": 0.3389657248862851
+        },
+        {
+          "channel": "L gastrocnemius lateral",
+          "correlation": 0.5717198622098826,
+          "nrmse_test_p95_p05": 0.30464415276848716
+        }
+      ]
+    },
+    "synergy_ridge": {
+      "mean_correlation": 0.21892809477359945,
+      "median_nrmse_test_p95_p05": 0.3328867076498428,
+      "per_channel": [
+        {
+          "channel": "R tibialis anterior",
+          "correlation": 0.3957218507024982,
+          "nrmse_test_p95_p05": 0.31889911224598
+        },
+        {
+          "channel": "L tibialis anterior",
+          "correlation": 0.5320635073450433,
+          "nrmse_test_p95_p05": 0.30528779938081746
+        },
+        {
+          "channel": "R vastus lateralis",
+          "correlation": -0.04997903576490888,
+          "nrmse_test_p95_p05": 0.282079058923989
+        },
+        {
+          "channel": "L vastus lateralis",
+          "correlation": 0.14215396211400244,
+          "nrmse_test_p95_p05": 0.3393513275084022
+        },
+        {
+          "channel": "R rectus femoris",
+          "correlation": 0.0572258327030558,
+          "nrmse_test_p95_p05": 0.3277324493552853
+        },
+        {
+          "channel": "L rectus femoris",
+          "correlation": 0.12218045236183443,
+          "nrmse_test_p95_p05": 0.3011736686602822
+        },
+        {
+          "channel": "R gastrocnemius medial",
+          "correlation": 0.10061454060529187,
+          "nrmse_test_p95_p05": 0.3991365616676815
+        },
+        {
+          "channel": "L gastrocnemius medial",
+          "correlation": 0.19587004326246898,
+          "nrmse_test_p95_p05": 0.23962725037109053
+        },
+        {
+          "channel": "R semitendinosus",
+          "correlation": 0.21157867811949987,
+          "nrmse_test_p95_p05": 0.39403719624963485
+        },
+        {
+          "channel": "L semitendinosus",
+          "correlation": 0.1564959670331833,
+          "nrmse_test_p95_p05": 0.33865952636875696
+        },
+        {
+          "channel": "R gastrocnemius lateral",
+          "correlation": 0.35665152539926365,
+          "nrmse_test_p95_p05": 0.3504565839752655
+        },
+        {
+          "channel": "L gastrocnemius lateral",
+          "correlation": 0.4065598134019604,
+          "nrmse_test_p95_p05": 0.3380409659444003
+        }
+      ]
+    },
+    "temporal_plus_grf_ridge": {
+      "mean_correlation": 0.2072734394285162,
+      "median_nrmse_test_p95_p05": 0.32317639807627546,
+      "per_channel": [
+        {
+          "channel": "R tibialis anterior",
+          "correlation": 0.5791476109136167,
+          "nrmse_test_p95_p05": 0.2851607908498594
+        },
+        {
+          "channel": "L tibialis anterior",
+          "correlation": 0.5824691614194124,
+          "nrmse_test_p95_p05": 0.29749366102205316
+        },
+        {
+          "channel": "R vastus lateralis",
+          "correlation": -0.1113445677173341,
+          "nrmse_test_p95_p05": 0.29905169924952885
+        },
+        {
+          "channel": "L vastus lateralis",
+          "correlation": -0.09798797771861727,
+          "nrmse_test_p95_p05": 0.36308787096966033
+        },
+        {
+          "channel": "R rectus femoris",
+          "correlation": 0.02027891251351103,
+          "nrmse_test_p95_p05": 0.335623256215601
+        },
+        {
+          "channel": "L rectus femoris",
+          "correlation": 0.24463542150194137,
+          "nrmse_test_p95_p05": 0.2934175773857086
+        },
+        {
+          "channel": "R gastrocnemius medial",
+          "correlation": -0.028448068392954506,
+          "nrmse_test_p95_p05": 0.43393188400343763
+        },
+        {
+          "channel": "L gastrocnemius medial",
+          "correlation": 0.09779505398642183,
+          "nrmse_test_p95_p05": 0.25531230581837955
+        },
+        {
+          "channel": "R semitendinosus",
+          "correlation": 0.34642175324486885,
+          "nrmse_test_p95_p05": 0.37804347101080576
+        },
+        {
+          "channel": "L semitendinosus",
+          "correlation": -0.11084008529731029,
+          "nrmse_test_p95_p05": 0.36609825160270204
+        },
+        {
+          "channel": "R gastrocnemius lateral",
+          "correlation": 0.401764813761009,
+          "nrmse_test_p95_p05": 0.3503217947965118
+        },
+        {
+          "channel": "L gastrocnemius lateral",
+          "correlation": 0.5633892449276295,
+          "nrmse_test_p95_p05": 0.3107295399369499
+        }
+      ]
+    }
+  },
+  "onset_offset_scored": false,
+  "onset_offset_note": "this walking-speed subset has no independent muscle onset/offset annotations; thresholding the MAV output would not be an independent timing ground truth",
+  "torque_residual_or_grf_error": "not computed: this experiment predicts EMG from IMU/GRF and does not estimate joint torque or ground reaction force"
+}

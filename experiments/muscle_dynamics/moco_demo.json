@@ -1,0 +1,22 @@
+{
+  "created_utc": "2026-12-08T19:27:32.709112+00:00",
+  "model": "/home/lucas_coimbra/nevergear_All/.venv/lib/python3.13/site-packages/Pose2Sim/OpenSim_Setup/Model_Pose2Sim_simple.osim",
+  "model_sha256": "c5ee939991d83c50f3485d454e5d8808fd0bba8e2241105ca2a2c8116e7498fc",
+  "opensim_version": "4.6-2026-06-22-85aaf64",
+  "method": "OpenSim MocoInverse + ModOpAddReserves",
+  "model_muscle_count": 0,
+  "model_coordinate_count": 40,
+  "synthetic_kinematics": {
+    "coordinate": "knee_angle_r",
+    "frames": 11,
+    "duration_s": 0.5,
+    "sinusoid_amplitude_rad": 0.15
+  },
+  "solution_success": true,
+  "solution_status": "Solve_Succeeded",
+  "solution_objective": 62197859.80899256,
+  "solution_mesh_points": 11,
+  "wall_time_s": 1.0952094010026485,
+  "solution_file": "experiments/muscle_dynamics/moco_demo_solution.sto",
+  "interpretation": "solver plumbing only; reserve torques, no muscles, synthetic motion, no human accuracy claim"
+}

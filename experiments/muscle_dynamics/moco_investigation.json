@@ -1,0 +1,35 @@
+{
+  "created_utc": "2026-12-08T19:27:00Z",
+  "tool": "OpenSim MocoInverse",
+  "version": "4.6-2026-06-22-85aaf64",
+  "full_body_attempt": {
+    "model": "Pose2Sim Model_Pose2Sim_muscles_flex.osim",
+    "model_muscles": 318,
+    "model_coordinates": 62,
+    "model_constraints": 20,
+    "input": "30 frames from the Sports2D person01 demo; 10 joint channels mapped to model coordinates and all unobserved coordinates held at model defaults",
+    "external_loads": false,
+    "locked_coordinate_error": "The first solve was rejected because Abs_t1 and Abs_t2 were locked; Moco reports that locked coordinates must be replaced with WeldJoints.",
+    "retry": {
+      "model_variables": 13776,
+      "equality_constraints": 7980,
+      "iterations": 100,
+      "solver_status": "Maximum_Iterations_Exceeded",
+      "constraint_violation": 63081.222854520536,
+      "ipopt_wall_time_s": 351.617,
+      "solution_written": false
+    },
+    "interpretation": "Invalid full-body input for recruitment validation: most coordinates were not measured, the demo is not a synchronized kinetic dataset, and no external loads were supplied. The large constraint violation is not evidence against Moco itself."
+  },
+  "minimal_control_attempt": {
+    "artifact": "moco_demo.json",
+    "model_muscles": 0,
+    "model_coordinates": 40,
+    "reserve_actuators": 40,
+    "motion": "synthetic 0.5 s knee sinusoid, 11 frames",
+    "solver_status": "Solve_Succeeded",
+    "wall_time_s": 0.9286,
+    "interpretation": "Confirms MocoInverse runs on a consistent constrained problem. This is reserve torque control, not muscle recruitment or human validation."
+  },
+  "decision": "No Moco-derived muscle estimates are integrated into NeverGear. The available full-body kinematics lack synchronized full-coordinate trajectories and external loads; the successful minimal solve contains no muscles."
+}

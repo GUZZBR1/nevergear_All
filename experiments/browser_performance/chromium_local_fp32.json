@@ -1,0 +1,101 @@
+{
+  "url": "http://127.0.0.1:8766/browser/index.html?profile=1",
+  "chromium_version": "159.0.8154.6",
+  "adapter": {
+    "available": true,
+    "adapter": true,
+    "info": {}
+  },
+  "status": "Pessoas: 1 \u00b7 lado vis\u00edvel: front \u00b7 infer\u00eancia: 2387.964999999851 ms \u00b7 0.4 quadros/s \u00b7 webgpu, 4 thread(s) + InstantHMR 3D (webgpu) + MuJoCo WASM \u00b7 480x360 \u00b7 detector a cada 15 \u00b7 1 pessoa",
+  "wasm_threads": 16,
+  "samples_seconds": 30,
+  "fps_mean": 0.43333333333333346,
+  "fps_p05": 0.3,
+  "fps_p50": 0.5,
+  "fps_p95": 0.5,
+  "seconds_below_30_fps": 30,
+  "pipeline_mean_ms": 2433.5,
+  "pipeline_ms_p50": 2143,
+  "pipeline_ms_p95": 3209,
+  "pipeline_ms_p99": 3359,
+  "end_to_end_over_100ms_fraction": null,
+  "end_to_end_ms_p95": null,
+  "frame_profile": {
+    "canvas_ms": {
+      "n": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "pixel_readback_ms": {
+      "n": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "rgba_to_bgr_ms": {
+      "n": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "worker_roundtrip_ms": {
+      "n": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "model_pipeline_ms": {
+      "n": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "frame_total_ms": {
+      "n": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null
+    }
+  },
+  "runtime_logs": [
+    {
+      "source": "worker",
+      "type": "error",
+      "text": "\u001b[0;93m2026-12-08 17:32:03.052520 [W:onnxruntime:, session_state.cc:1598 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.\u001b[m"
+    },
+    {
+      "source": "page",
+      "type": "error",
+      "text": "\u001b[0;93m2026-12-08 17:32:03.052520 [W:onnxruntime:, session_state.cc:1598 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.\u001b[m"
+    },
+    {
+      "source": "worker",
+      "type": "error",
+      "text": "\u001b[0;93m2026-12-08 17:32:03.538789 [W:onnxruntime:, session_state.cc:1598 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.\u001b[m"
+    },
+    {
+      "source": "page",
+      "type": "error",
+      "text": "\u001b[0;93m2026-12-08 17:32:03.538789 [W:onnxruntime:, session_state.cc:1598 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.\u001b[m"
+    },
+    {
+      "source": "worker",
+      "type": "error",
+      "text": "\u001b[0;93m2026-12-08 17:32:04.491134 [W:onnxruntime:, session_state.cc:1598 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.\u001b[m"
+    },
+    {
+      "source": "page",
+      "type": "error",
+      "text": "\u001b[0;93m2026-12-08 17:32:04.491134 [W:onnxruntime:, session_state.cc:1598 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.\u001b[m"
+    }
+  ],
+  "page_errors": [],
+  "environment": {
+    "nvidia_smi_available": false,
+    "adapter_info": {},
+    "note": "Playwright headless Chromium used its local software adapter via --enable-unsafe-swiftshader; not physical-GPU or T4 performance."
+  },
+  "route_note": "Both detector/pose and InstantHMR + mhr-body initialized with WebGPU selected for this FP32-converted graph; ORT emitted shape-node CPU assignment warnings.",
+  "measurement_note": "FPS and worker latency values are sampled from UI once per second. This main-worktree build does not expose per-frame stage timings."
+}

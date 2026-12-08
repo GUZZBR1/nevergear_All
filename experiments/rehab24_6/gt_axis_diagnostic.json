@@ -1,0 +1,238 @@
+{
+  "interpretation": "Per-axis pose residuals are after frame-wise Procrustes; this removes global rotation/scale and is not absolute world-axis accuracy.",
+  "prediction_recordings": [
+    {
+      "recording": "Ex1_PM_000",
+      "valid_frames": 1304,
+      "valid_fraction": 1.0,
+      "aligned_axis_mae_mm": [
+        41.88856225717013,
+        53.133174637188816,
+        25.80851112738657
+      ],
+      "aligned_axis_rmse_mm": [
+        53.53032572134589,
+        64.72105862761973,
+        36.26743825183642
+      ],
+      "aligned_axis_squared_error_fraction": [
+        0.3423679347052811,
+        0.5004774746786627,
+        0.15715459061605622
+      ],
+      "gt_2d_alignment_error_px": 44.5504156326785
+    },
+    {
+      "recording": "Ex1_PM_001",
+      "valid_frames": 3016,
+      "valid_fraction": 1.0,
+      "aligned_axis_mae_mm": [
+        48.005607099236805,
+        52.58738622333775,
+        30.79654585557798
+      ],
+      "aligned_axis_rmse_mm": [
+        61.67596135103747,
+        64.63051253594817,
+        41.522662060296206
+      ],
+      "aligned_axis_squared_error_fraction": [
+        0.3919486818951707,
+        0.43040028777402,
+        0.17765103033080923
+      ],
+      "gt_2d_alignment_error_px": 43.69534227030111
+    },
+    {
+      "recording": "Ex2_PM_003",
+      "valid_frames": 4786,
+      "valid_fraction": 1.0,
+      "aligned_axis_mae_mm": [
+        41.07370175588135,
+        54.379853842430755,
+        28.382094911449016
+      ],
+      "aligned_axis_rmse_mm": [
+        54.62705729156726,
+        71.18889114976352,
+        38.42873827812271
+      ],
+      "aligned_axis_squared_error_fraction": [
+        0.3131699371540392,
+        0.53184968900583,
+        0.1549803738401308
+      ],
+      "gt_2d_alignment_error_px": 38.96361767758685
+    },
+    {
+      "recording": "Ex2_PM_004",
+      "valid_frames": 2917,
+      "valid_fraction": 1.0,
+      "aligned_axis_mae_mm": [
+        44.31799512495071,
+        55.50223315037139,
+        40.41552875196918
+      ],
+      "aligned_axis_rmse_mm": [
+        58.68869528444131,
+        76.20577371922391,
+        52.469937143442145
+      ],
+      "aligned_axis_squared_error_fraction": [
+        0.2869160247654628,
+        0.4837507475906915,
+        0.22933322764384576
+      ],
+      "gt_2d_alignment_error_px": 36.13123470726969
+    },
+    {
+      "recording": "Ex3_PM_010",
+      "valid_frames": 4071,
+      "valid_fraction": 1.0,
+      "aligned_axis_mae_mm": [
+        70.60842801853755,
+        45.70189746849573,
+        68.60420462081528
+      ],
+      "aligned_axis_rmse_mm": [
+        91.84963097908661,
+        63.17866101487736,
+        89.77908438091123
+      ],
+      "aligned_axis_squared_error_fraction": [
+        0.4117668784708185,
+        0.19482173796538035,
+        0.39341138356380106
+      ],
+      "gt_2d_alignment_error_px": 66.95040740532835
+    },
+    {
+      "recording": "Ex3_PM_011",
+      "valid_frames": 1633,
+      "valid_fraction": 1.0,
+      "aligned_axis_mae_mm": [
+        63.412628997411915,
+        50.03367151769811,
+        72.48366729382977
+      ],
+      "aligned_axis_rmse_mm": [
+        86.95807554130384,
+        65.63357324288704,
+        98.52698199436202
+      ],
+      "aligned_axis_squared_error_fraction": [
+        0.3504515561681331,
+        0.1996458333674752,
+        0.44990261046439173
+      ],
+      "gt_2d_alignment_error_px": 65.04671751882628
+    },
+    {
+      "recording": "Ex4_PM_005",
+      "valid_frames": 2707,
+      "valid_fraction": 1.0,
+      "aligned_axis_mae_mm": [
+        50.55295723813631,
+        51.256480891255414,
+        29.450235541769562
+      ],
+      "aligned_axis_rmse_mm": [
+        67.5857113435367,
+        62.11779195076915,
+        38.89678185870861
+      ],
+      "aligned_axis_squared_error_fraction": [
+        0.459567444538902,
+        0.3882142719663397,
+        0.1522182834947583
+      ],
+      "gt_2d_alignment_error_px": 44.80427919884933
+    },
+    {
+      "recording": "Ex4_PM_006",
+      "valid_frames": 1042,
+      "valid_fraction": 1.0,
+      "aligned_axis_mae_mm": [
+        44.120106806833974,
+        48.76993978382698,
+        44.1028993711113
+      ],
+      "aligned_axis_rmse_mm": [
+        61.30806198825436,
+        61.6480889609834,
+        57.63039956736858
+      ],
+      "aligned_axis_squared_error_fraction": [
+        0.3454531718811451,
+        0.3492957051588098,
+        0.30525112296004514
+      ],
+      "gt_2d_alignment_error_px": 44.04959217598996
+    },
+    {
+      "recording": "Ex5_PM_021",
+      "valid_frames": 2846,
+      "valid_fraction": 1.0,
+      "aligned_axis_mae_mm": [
+        56.29570592151416,
+        58.96795787517773,
+        39.344686959954046
+      ],
+      "aligned_axis_rmse_mm": [
+        74.5659747568297,
+        80.55893720974791,
+        56.08232157733511
+      ],
+      "aligned_axis_squared_error_fraction": [
+        0.36591411147136466,
+        0.4270957162399909,
+        0.20699017228864444
+      ],
+      "gt_2d_alignment_error_px": 44.95890044782593
+    }
+  ],
+  "pooled_aligned_axis_mae_mm": [
+    51.7761386309924,
+    52.4299399921383,
+    41.75524290653357
+  ],
+  "pooled_aligned_axis_rmse_mm": [
+    69.75256331674447,
+    68.88591303615506,
+    59.87243493395973
+  ],
+  "camera_projection_checks": [
+    {
+      "recording": "Ex3/PM_010",
+      "train_fraction": 0.8,
+      "held_out_points": 21170,
+      "xyz_projective_reprojection_error_px": {
+        "p50": 4.0534579252396425e-12,
+        "p95": 1.149587002155197e-11,
+        "p99": 1.3020493519147316e-11
+      },
+      "xy_only_homography_error_px": {
+        "p50": 63.8565961691967,
+        "p95": 151.78571657284402,
+        "p99": 190.24024034220741
+      },
+      "xy_only_error_growth_p95_px": 151.78571657283254
+    },
+    {
+      "recording": "Ex3/PM_011",
+      "train_fraction": 0.8,
+      "held_out_points": 8497,
+      "xyz_projective_reprojection_error_px": {
+        "p50": 1.1211274638365024e-12,
+        "p95": 3.2733123700581856e-12,
+        "p99": 3.560776295527336e-12
+      },
+      "xy_only_homography_error_px": {
+        "p50": 54.082126066864916,
+        "p95": 200.84026203926973,
+        "p99": 221.3380700687596
+      },
+      "xy_only_error_growth_p95_px": 200.84026203926646
+    }
+  ]
+}

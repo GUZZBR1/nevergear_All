@@ -1,0 +1,2274 @@
+{
+  "source": "Figshare collection 10.6084/m9.figshare.c.7720187.v1",
+  "dataset_audit": "experiments/upper_limb_emg/figshare_audit.json",
+  "human_validation": true,
+  "prediction_target": "rectified 20-450 Hz surface EMG RMS envelope, normalized with training-participant baseline and active p95; this is EMG amplitude, not muscle force",
+  "synchronization": "shared acquisition origin; EMG band-pass/RMS envelope is interpolated using each modality's recorded sampling rate onto the kinematic clock; crop at common duration; no label-based test alignment",
+  "split": "5 folds; two healthy and two post-stroke participants held out per fold; no held-out participant EMG used in fitting or scaling",
+  "test_data_used_for_training": false,
+  "excluded_corrupt_trials": [
+    "HS09:DataULdom:4:an angle row has less than 80% valid samples",
+    "ST01:DataULpleg:2:an angle row has less than 80% valid samples",
+    "ST01:DataULpleg:4:an angle row has less than 80% valid samples",
+    "ST01:DataULnonpleg:4:an angle row has less than 80% valid samples",
+    "ST02:DataULpleg:4:an angle row has less than 80% valid samples",
+    "ST02:DataULnonpleg:4:an angle row has less than 80% valid samples",
+    "ST04:DataULpleg:4:an angle row has less than 80% valid samples",
+    "ST04:DataULpleg:5:an angle row has less than 80% valid samples",
+    "ST06:DataULnonpleg:4:an angle row has less than 80% valid samples",
+    "ST07:DataULpleg:4:an angle row has less than 80% valid samples",
+    "ST08:DataULnonpleg:1:an angle row has less than 80% valid samples",
+    "ST09:DataULpleg:0:an angle row has less than 80% valid samples",
+    "ST09:DataULnonpleg:4:an angle row has less than 80% valid samples"
+  ],
+  "folds": [
+    {
+      "fold": 0,
+      "held_out_cohorts": {
+        "HS01": "healthy",
+        "HS06": "healthy",
+        "ST01": "stroke",
+        "ST06": "stroke"
+      },
+      "train_samples": 30000,
+      "test_samples": 44264,
+      "test_participants": 4,
+      "methods": {
+        "pose_ridge": {
+          "mean_zero_lag_correlation": 0.4481443206487019,
+          "median_nrmse_test_p95_p05": 0.3623500095354617,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7419935158861459,
+              "nrmse_test_p95_p05": 0.296198525076394,
+              "bias_train_scale": -0.019440411481165588,
+              "rmse_train_scale": 0.1808607884275529
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.6599191390831596,
+              "nrmse_test_p95_p05": 0.41826949340335806,
+              "bias_train_scale": 0.0376274959492148,
+              "rmse_train_scale": 0.18511764357304086
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7495686539155446,
+              "nrmse_test_p95_p05": 0.2594380671656696,
+              "bias_train_scale": -0.001736580143553113,
+              "rmse_train_scale": 0.15363104064735097
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.5965977994271878,
+              "nrmse_test_p95_p05": 0.4648268500944812,
+              "bias_train_scale": 0.027649482434122644,
+              "rmse_train_scale": 0.23037838348043477
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.5354985611523515,
+              "nrmse_test_p95_p05": 0.35048593775974723,
+              "bias_train_scale": 0.007446243073274384,
+              "rmse_train_scale": 0.21139624007099697
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.03107285844958971,
+              "nrmse_test_p95_p05": 0.5317027179335878,
+              "bias_train_scale": 0.09756053094329288,
+              "rmse_train_scale": 0.37330034700625464
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": -0.19021607235935195,
+              "nrmse_test_p95_p05": 0.5000830398371141,
+              "bias_train_scale": 0.024401498665178403,
+              "rmse_train_scale": 0.4203072407177553
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.43667803296168184,
+              "nrmse_test_p95_p05": 0.3263430241825733,
+              "bias_train_scale": -0.05052328296074803,
+              "rmse_train_scale": 0.3279377226768333
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.27486481143697716,
+              "nrmse_test_p95_p05": 0.3742140813111762,
+              "bias_train_scale": -0.010664161002093513,
+              "rmse_train_scale": 0.29040260613862584
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.6317974109464529,
+              "nrmse_test_p95_p05": 0.3378688232183274,
+              "bias_train_scale": 0.003907603305320481,
+              "rmse_train_scale": 0.19181197013863474
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.508972303733562,
+              "nrmse_test_p95_p05": 0.3329088601208505,
+              "bias_train_scale": -0.06949752437542513,
+              "rmse_train_scale": 0.3615200278001789
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.46313055005030224,
+              "nrmse_test_p95_p05": 0.41667805829914983,
+              "bias_train_scale": -0.0010156809889235326,
+              "rmse_train_scale": 0.28437736527891294
+            }
+          ]
+        },
+        "kinematic_ridge": {
+          "mean_zero_lag_correlation": 0.47685666254705755,
+          "median_nrmse_test_p95_p05": 0.35033192842188154,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7547395045630136,
+              "nrmse_test_p95_p05": 0.291524404361493,
+              "bias_train_scale": -0.01670735790122521,
+              "rmse_train_scale": 0.1780067392472455
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.6805193564587443,
+              "nrmse_test_p95_p05": 0.4150986400380532,
+              "bias_train_scale": 0.03845888836013966,
+              "rmse_train_scale": 0.18371428781232124
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7802948199624204,
+              "nrmse_test_p95_p05": 0.24610608209268492,
+              "bias_train_scale": -0.002473430024380667,
+              "rmse_train_scale": 0.14573625958058617
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.6326869918543915,
+              "nrmse_test_p95_p05": 0.449554625481397,
+              "bias_train_scale": 0.027940289414849433,
+              "rmse_train_scale": 0.22280913394633986
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.5921490383030342,
+              "nrmse_test_p95_p05": 0.33447887655074243,
+              "bias_train_scale": 0.00539442149389463,
+              "rmse_train_scale": 0.20174155156680518
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.011098486121209004,
+              "nrmse_test_p95_p05": 0.5358915158427691,
+              "bias_train_scale": 0.10097052105347795,
+              "rmse_train_scale": 0.3762412379595932
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": -0.15254022926239463,
+              "nrmse_test_p95_p05": 0.49827070538477763,
+              "bias_train_scale": 0.02963541477322073,
+              "rmse_train_scale": 0.4187840191080655
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.4797112510167872,
+              "nrmse_test_p95_p05": 0.3183453308290485,
+              "bias_train_scale": -0.0490095802654119,
+              "rmse_train_scale": 0.31990094802356145
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.32261210216821246,
+              "nrmse_test_p95_p05": 0.36618498029302066,
+              "bias_train_scale": -0.006752066683043923,
+              "rmse_train_scale": 0.284171755999441
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.6648011710602671,
+              "nrmse_test_p95_p05": 0.32602210059968806,
+              "bias_train_scale": 0.009992452835244163,
+              "rmse_train_scale": 0.18508645109392913
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.5147589941243342,
+              "nrmse_test_p95_p05": 0.3304179020715346,
+              "bias_train_scale": -0.06940992208829537,
+              "rmse_train_scale": 0.35881498948155055
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.46364543643708894,
+              "nrmse_test_p95_p05": 0.41702275412340056,
+              "bias_train_scale": 0.0005129569620423714,
+              "rmse_train_scale": 0.28461261570396096
+            }
+          ]
+        },
+        "temporal_ridge": {
+          "mean_zero_lag_correlation": 0.4789785955189185,
+          "median_nrmse_test_p95_p05": 0.34995621619577844,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7558813157050023,
+              "nrmse_test_p95_p05": 0.2917265013963543,
+              "bias_train_scale": -0.016809093013050426,
+              "rmse_train_scale": 0.17813014104019656
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.6827430002899686,
+              "nrmse_test_p95_p05": 0.41497956451436624,
+              "bias_train_scale": 0.03846953024995511,
+              "rmse_train_scale": 0.18366158738663924
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7829284172047141,
+              "nrmse_test_p95_p05": 0.24479540236224648,
+              "bias_train_scale": -0.002167325880252769,
+              "rmse_train_scale": 0.14496011638331951
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.6330291050713321,
+              "nrmse_test_p95_p05": 0.4495673837834223,
+              "bias_train_scale": 0.0281670503669123,
+              "rmse_train_scale": 0.22281545724069335
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.5910763849673424,
+              "nrmse_test_p95_p05": 0.33522356417137406,
+              "bias_train_scale": 0.007292749315598011,
+              "rmse_train_scale": 0.20219071127927515
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.011579355843959293,
+              "nrmse_test_p95_p05": 0.5391689755099005,
+              "bias_train_scale": 0.1016933241581215,
+              "rmse_train_scale": 0.37854229227015623
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": -0.14226688310892177,
+              "nrmse_test_p95_p05": 0.4979556017880046,
+              "bias_train_scale": 0.029799866887042756,
+              "rmse_train_scale": 0.4185191824454523
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.47467123962011726,
+              "nrmse_test_p95_p05": 0.31908204261104334,
+              "bias_train_scale": -0.04790194360041842,
+              "rmse_train_scale": 0.3206412598002931
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.33217462102534534,
+              "nrmse_test_p95_p05": 0.36468886822018276,
+              "bias_train_scale": -0.007154610977725068,
+              "rmse_train_scale": 0.28301072313957304
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.6747570441399927,
+              "nrmse_test_p95_p05": 0.32270152256278495,
+              "bias_train_scale": 0.010897094803003732,
+              "rmse_train_scale": 0.18320132121070848
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.5149418081339503,
+              "nrmse_test_p95_p05": 0.33030487250518964,
+              "bias_train_scale": -0.06973829868410131,
+              "rmse_train_scale": 0.35869224582146164
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.4593864490221386,
+              "nrmse_test_p95_p05": 0.4185657976710768,
+              "bias_train_scale": 0.001965202598259302,
+              "rmse_train_scale": 0.28566572289273395
+            }
+          ]
+        },
+        "synergy_ridge": {
+          "mean_zero_lag_correlation": 0.46085471626948055,
+          "median_nrmse_test_p95_p05": 0.36065276542744173,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7719289076988821,
+              "nrmse_test_p95_p05": 0.2748689707272804,
+              "bias_train_scale": -0.00879381434631701,
+              "rmse_train_scale": 0.16783682075116402
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.6883989573172894,
+              "nrmse_test_p95_p05": 0.40055492606205917,
+              "bias_train_scale": 0.026020594659355467,
+              "rmse_train_scale": 0.17727753327368698
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7117317744749778,
+              "nrmse_test_p95_p05": 0.28617991961350026,
+              "bias_train_scale": 0.01091742428438681,
+              "rmse_train_scale": 0.1694667222236196
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.6436119646251959,
+              "nrmse_test_p95_p05": 0.4321767532523117,
+              "bias_train_scale": 0.004971656309174627,
+              "rmse_train_scale": 0.21419627926367155
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.5019676486439397,
+              "nrmse_test_p95_p05": 0.36246996380611773,
+              "bias_train_scale": 0.029777921272168623,
+              "rmse_train_scale": 0.21862442749360397
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.008987304913648233,
+              "nrmse_test_p95_p05": 0.5215889843400839,
+              "bias_train_scale": 0.09226387469827718,
+              "rmse_train_scale": 0.36619964931816157
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": -0.1554041494302749,
+              "nrmse_test_p95_p05": 0.5015919535902524,
+              "bias_train_scale": 0.040025440398363026,
+              "rmse_train_scale": 0.421575444846952
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.44198324506574205,
+              "nrmse_test_p95_p05": 0.323918838177697,
+              "bias_train_scale": -0.039514952879392634,
+              "rmse_train_scale": 0.32550169071391494
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.3274021644755829,
+              "nrmse_test_p95_p05": 0.3588355670487657,
+              "bias_train_scale": -0.03816872446396741,
+              "rmse_train_scale": 0.2784683662385768
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.6550491139983832,
+              "nrmse_test_p95_p05": 0.33072220621059895,
+              "bias_train_scale": 0.014774558311750183,
+              "rmse_train_scale": 0.18775475445646195
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.4924068290862545,
+              "nrmse_test_p95_p05": 0.3326553719950978,
+              "bias_train_scale": -0.0693315605745232,
+              "rmse_train_scale": 0.3612447541585105
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.4421928343641454,
+              "nrmse_test_p95_p05": 0.4216818013432566,
+              "bias_train_scale": -0.014256378520990402,
+              "rmse_train_scale": 0.2877923549455735
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fold": 1,
+      "held_out_cohorts": {
+        "HS02": "healthy",
+        "HS07": "healthy",
+        "ST02": "stroke",
+        "ST07": "stroke"
+      },
+      "train_samples": 30000,
+      "test_samples": 42969,
+      "test_participants": 4,
+      "methods": {
+        "pose_ridge": {
+          "mean_zero_lag_correlation": 0.5408672736491907,
+          "median_nrmse_test_p95_p05": 0.35770735731812464,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7673766838010552,
+              "nrmse_test_p95_p05": 0.3223466999123924,
+              "bias_train_scale": 0.04423268230878894,
+              "rmse_train_scale": 0.18730369024899424
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7515798472852662,
+              "nrmse_test_p95_p05": 0.3326434052460161,
+              "bias_train_scale": -0.008098209031905536,
+              "rmse_train_scale": 0.21545840919414794
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7658090110663635,
+              "nrmse_test_p95_p05": 0.2832020394709223,
+              "bias_train_scale": 0.031148101013410267,
+              "rmse_train_scale": 0.15669719131091026
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.661936506834893,
+              "nrmse_test_p95_p05": 0.33207438768699954,
+              "bias_train_scale": 0.012109974712040268,
+              "rmse_train_scale": 0.2307352829145802
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.6291019386128802,
+              "nrmse_test_p95_p05": 0.3165590384911643,
+              "bias_train_scale": 0.03377666985533748,
+              "rmse_train_scale": 0.18596757147448487
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.11148058978096816,
+              "nrmse_test_p95_p05": 0.4555658402467011,
+              "bias_train_scale": 0.10984699257018701,
+              "rmse_train_scale": 0.2779628031471702
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.16126368666193738,
+              "nrmse_test_p95_p05": 0.48573839212967546,
+              "bias_train_scale": 0.13448812621889028,
+              "rmse_train_scale": 0.26620809547930147
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.591964077985914,
+              "nrmse_test_p95_p05": 0.3574882052279864,
+              "bias_train_scale": 0.08666930505689005,
+              "rmse_train_scale": 0.2112096206095334
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.576156081136541,
+              "nrmse_test_p95_p05": 0.35792650940826287,
+              "bias_train_scale": 0.11222829990499425,
+              "rmse_train_scale": 0.21106589899936948
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5292004422391416,
+              "nrmse_test_p95_p05": 0.38417235782640685,
+              "bias_train_scale": 0.025075684769632556,
+              "rmse_train_scale": 0.23068875620068685
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.3860329956723924,
+              "nrmse_test_p95_p05": 0.47310500759770757,
+              "bias_train_scale": 0.08964994555928539,
+              "rmse_train_scale": 0.2979894459731915
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.5585054227129347,
+              "nrmse_test_p95_p05": 0.3704090147050008,
+              "bias_train_scale": 0.04917531135614296,
+              "rmse_train_scale": 0.29508650729057595
+            }
+          ]
+        },
+        "kinematic_ridge": {
+          "mean_zero_lag_correlation": 0.5563541768542531,
+          "median_nrmse_test_p95_p05": 0.34879643508715696,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7708039080283254,
+              "nrmse_test_p95_p05": 0.32029416816819556,
+              "bias_train_scale": 0.04470110243570351,
+              "rmse_train_scale": 0.18611104031603148
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7446678846425975,
+              "nrmse_test_p95_p05": 0.33457740655572576,
+              "bias_train_scale": -0.009359175975027103,
+              "rmse_train_scale": 0.21671109251507914
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7724066419442338,
+              "nrmse_test_p95_p05": 0.2827635159389105,
+              "bias_train_scale": 0.03033581353490892,
+              "rmse_train_scale": 0.15645455391353008
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.6828824959150483,
+              "nrmse_test_p95_p05": 0.3237697577838188,
+              "bias_train_scale": 0.011167724520491454,
+              "rmse_train_scale": 0.22496497601570126
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.6606411869041876,
+              "nrmse_test_p95_p05": 0.3184733075894319,
+              "bias_train_scale": 0.04284613449089099,
+              "rmse_train_scale": 0.18709213887603582
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.10959512263782024,
+              "nrmse_test_p95_p05": 0.464508982645984,
+              "bias_train_scale": 0.11109416250830584,
+              "rmse_train_scale": 0.28341944785280226
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.19106286071013565,
+              "nrmse_test_p95_p05": 0.4850595916126043,
+              "bias_train_scale": 0.13449096262183824,
+              "rmse_train_scale": 0.26583608001627085
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.62464516085057,
+              "nrmse_test_p95_p05": 0.34918115872323824,
+              "bias_train_scale": 0.08510747560337242,
+              "rmse_train_scale": 0.20630168766238996
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.6005533117471221,
+              "nrmse_test_p95_p05": 0.3484117114510757,
+              "bias_train_scale": 0.10524069385019129,
+              "rmse_train_scale": 0.20545511205891293
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5542439753156821,
+              "nrmse_test_p95_p05": 0.3775623631291949,
+              "bias_train_scale": 0.02672550529283686,
+              "rmse_train_scale": 0.2267195704325583
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.4012853905277692,
+              "nrmse_test_p95_p05": 0.4692927109472208,
+              "bias_train_scale": 0.09121951742004575,
+              "rmse_train_scale": 0.29558823662532935
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.5634621830275467,
+              "nrmse_test_p95_p05": 0.36905816711591444,
+              "bias_train_scale": 0.049579402651103145,
+              "rmse_train_scale": 0.29401035395434344
+            }
+          ]
+        },
+        "temporal_ridge": {
+          "mean_zero_lag_correlation": 0.5572353840133664,
+          "median_nrmse_test_p95_p05": 0.34894916047166613,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7662420404782045,
+              "nrmse_test_p95_p05": 0.3226817345626044,
+              "bias_train_scale": 0.045139682534394196,
+              "rmse_train_scale": 0.18749836643573056
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7453594679615833,
+              "nrmse_test_p95_p05": 0.33412782657859263,
+              "bias_train_scale": -0.009756551907812086,
+              "rmse_train_scale": 0.21641989243369766
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7713440835188297,
+              "nrmse_test_p95_p05": 0.2840173136724963,
+              "bias_train_scale": 0.030711169816150567,
+              "rmse_train_scale": 0.15714828685306648
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.6788484665909787,
+              "nrmse_test_p95_p05": 0.3252431078488754,
+              "bias_train_scale": 0.010962276265045472,
+              "rmse_train_scale": 0.22598870400165325
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.662881663258568,
+              "nrmse_test_p95_p05": 0.3185686942031549,
+              "bias_train_scale": 0.04434292132809884,
+              "rmse_train_scale": 0.18714817523813054
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.101222934425071,
+              "nrmse_test_p95_p05": 0.46857072616755685,
+              "bias_train_scale": 0.11249566631632806,
+              "rmse_train_scale": 0.28589771447241946
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.1991628218859369,
+              "nrmse_test_p95_p05": 0.4850472569377838,
+              "bias_train_scale": 0.13556911237107921,
+              "rmse_train_scale": 0.2658293200188205
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.6286499929299545,
+              "nrmse_test_p95_p05": 0.3491357008946834,
+              "bias_train_scale": 0.08640151674692328,
+              "rmse_train_scale": 0.2062748304665933
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.6071265874879249,
+              "nrmse_test_p95_p05": 0.34876262004864883,
+              "bias_train_scale": 0.10646279884105636,
+              "rmse_train_scale": 0.20566203956125365
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.558526681401988,
+              "nrmse_test_p95_p05": 0.3739738775499974,
+              "bias_train_scale": 0.023475676729254907,
+              "rmse_train_scale": 0.22456474784304958
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.40253591847445386,
+              "nrmse_test_p95_p05": 0.47166793553809633,
+              "bias_train_scale": 0.09327124443794882,
+              "rmse_train_scale": 0.2970842932058565
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.5649239497469032,
+              "nrmse_test_p95_p05": 0.3680144328233442,
+              "bias_train_scale": 0.046735148440940184,
+              "rmse_train_scale": 0.2931788625631869
+            }
+          ]
+        },
+        "synergy_ridge": {
+          "mean_zero_lag_correlation": 0.5526383166648058,
+          "median_nrmse_test_p95_p05": 0.34933003222566905,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.771669466924813,
+              "nrmse_test_p95_p05": 0.3138226737770634,
+              "bias_train_scale": 0.023972648469838,
+              "rmse_train_scale": 0.18235069537930915
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7474505907180895,
+              "nrmse_test_p95_p05": 0.3328230800878898,
+              "bias_train_scale": 0.014753439830403496,
+              "rmse_train_scale": 0.2155747874388141
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7803173016516848,
+              "nrmse_test_p95_p05": 0.27048383945406174,
+              "bias_train_scale": 0.03583636482638724,
+              "rmse_train_scale": 0.14966014374975722
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.7313781629828818,
+              "nrmse_test_p95_p05": 0.3050696253062757,
+              "bias_train_scale": 0.0021069830041243057,
+              "rmse_train_scale": 0.21197156093241282
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.6006416393403939,
+              "nrmse_test_p95_p05": 0.3170932173523522,
+              "bias_train_scale": 0.052957648964249066,
+              "rmse_train_scale": 0.18628138322354
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.09775776522897052,
+              "nrmse_test_p95_p05": 0.47006404246010747,
+              "bias_train_scale": 0.12736179592490082,
+              "rmse_train_scale": 0.28680885913251497
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.22680567685112732,
+              "nrmse_test_p95_p05": 0.4635378816368646,
+              "bias_train_scale": 0.11884749939606894,
+              "rmse_train_scale": 0.2540411436535506
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.6293883158995695,
+              "nrmse_test_p95_p05": 0.3439828646111062,
+              "bias_train_scale": 0.08317491085220469,
+              "rmse_train_scale": 0.20323045423095418
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.5985988052071068,
+              "nrmse_test_p95_p05": 0.35467719984023194,
+              "bias_train_scale": 0.10104527293055685,
+              "rmse_train_scale": 0.20914981168234587
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.4830882526553343,
+              "nrmse_test_p95_p05": 0.39338975492503175,
+              "bias_train_scale": 0.04522031629349055,
+              "rmse_train_scale": 0.2362236413343289
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.45591180592443314,
+              "nrmse_test_p95_p05": 0.4306869042674974,
+              "bias_train_scale": 0.06267462085365452,
+              "rmse_train_scale": 0.2712720219180415
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.5086520165932641,
+              "nrmse_test_p95_p05": 0.3886492463941333,
+              "bias_train_scale": 0.054842394244424796,
+              "rmse_train_scale": 0.3096175960266415
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "held_out_cohorts": {
+        "HS03": "healthy",
+        "HS08": "healthy",
+        "ST03": "stroke",
+        "ST08": "stroke"
+      },
+      "train_samples": 30000,
+      "test_samples": 42178,
+      "test_participants": 4,
+      "methods": {
+        "pose_ridge": {
+          "mean_zero_lag_correlation": 0.5214807128133075,
+          "median_nrmse_test_p95_p05": 0.3764174227910728,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7040893032639878,
+              "nrmse_test_p95_p05": 0.40995464043523433,
+              "bias_train_scale": 0.06057640719823802,
+              "rmse_train_scale": 0.1495942916573039
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7301288913541016,
+              "nrmse_test_p95_p05": 0.3244029325620554,
+              "bias_train_scale": 0.04405830490210653,
+              "rmse_train_scale": 0.16588811585859373
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7323931767280045,
+              "nrmse_test_p95_p05": 0.2985564906391874,
+              "bias_train_scale": 0.07176696702536546,
+              "rmse_train_scale": 0.1688633947209878
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.5085495168281593,
+              "nrmse_test_p95_p05": 0.43964472084619727,
+              "bias_train_scale": 0.020147144777764605,
+              "rmse_train_scale": 0.21278375780834838
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.5928936413610958,
+              "nrmse_test_p95_p05": 0.33427193968579355,
+              "bias_train_scale": 0.021763800645820394,
+              "rmse_train_scale": 0.2236095755038029
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.1915511081491885,
+              "nrmse_test_p95_p05": 0.4128759751590733,
+              "bias_train_scale": 0.005347507540623765,
+              "rmse_train_scale": 0.25733598741551644
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.26131273604007343,
+              "nrmse_test_p95_p05": 0.38964869814640063,
+              "bias_train_scale": -0.027640149325735355,
+              "rmse_train_scale": 0.30654484401567234
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.54596213929761,
+              "nrmse_test_p95_p05": 0.3280635301100453,
+              "bias_train_scale": 0.00809900272097321,
+              "rmse_train_scale": 0.23128741661133015
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.3929936609853599,
+              "nrmse_test_p95_p05": 0.36318614743574507,
+              "bias_train_scale": -0.03656908089286752,
+              "rmse_train_scale": 0.2919829100600991
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5390704921070639,
+              "nrmse_test_p95_p05": 0.40805081611682154,
+              "bias_train_scale": 0.05311119781798855,
+              "rmse_train_scale": 0.26274497063255914
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.42231442289819765,
+              "nrmse_test_p95_p05": 0.41747764102023116,
+              "bias_train_scale": -0.002042065811742453,
+              "rmse_train_scale": 0.2710676613906551
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.6365094647468481,
+              "nrmse_test_p95_p05": 0.3627388469104778,
+              "bias_train_scale": -0.002347527466651828,
+              "rmse_train_scale": 0.2106762721777508
+            }
+          ]
+        },
+        "kinematic_ridge": {
+          "mean_zero_lag_correlation": 0.5502830276889362,
+          "median_nrmse_test_p95_p05": 0.37136995830378067,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7162753863806162,
+              "nrmse_test_p95_p05": 0.4063397609870173,
+              "bias_train_scale": 0.06319954188715117,
+              "rmse_train_scale": 0.1482752058923313
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7469420850543127,
+              "nrmse_test_p95_p05": 0.31515659540999624,
+              "bias_train_scale": 0.04532801397112537,
+              "rmse_train_scale": 0.16115986806923382
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7489670470874698,
+              "nrmse_test_p95_p05": 0.2896709731148388,
+              "bias_train_scale": 0.06990168712877545,
+              "rmse_train_scale": 0.16383775066346956
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.5130006931316222,
+              "nrmse_test_p95_p05": 0.4384457444119742,
+              "bias_train_scale": 0.01923544177201623,
+              "rmse_train_scale": 0.21220346490569145
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.6538897774354359,
+              "nrmse_test_p95_p05": 0.31447463182699903,
+              "bias_train_scale": 0.020338554881607775,
+              "rmse_train_scale": 0.21036626345498338
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.2464755117221552,
+              "nrmse_test_p95_p05": 0.4052967876245184,
+              "bias_train_scale": 0.00577830229640596,
+              "rmse_train_scale": 0.2526120561980107
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.3032647114670761,
+              "nrmse_test_p95_p05": 0.3843479985491943,
+              "bias_train_scale": -0.026451912501065395,
+              "rmse_train_scale": 0.3023746719121099
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.5783720937540511,
+              "nrmse_test_p95_p05": 0.31898870723727424,
+              "bias_train_scale": 0.00620367179698361,
+              "rmse_train_scale": 0.22488959379407103
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.43107047994736303,
+              "nrmse_test_p95_p05": 0.35502744185311946,
+              "bias_train_scale": -0.03723051845826239,
+              "rmse_train_scale": 0.2854237320320878
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5703070171963455,
+              "nrmse_test_p95_p05": 0.39424185922356675,
+              "bias_train_scale": 0.05132407410828443,
+              "rmse_train_scale": 0.25385334775109486
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.4480621614769794,
+              "nrmse_test_p95_p05": 0.41050686782026596,
+              "bias_train_scale": -0.00013955963689287487,
+              "rmse_train_scale": 0.26654154788483586
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.6467693676138069,
+              "nrmse_test_p95_p05": 0.358391918058367,
+              "bias_train_scale": -0.001899062339172895,
+              "rmse_train_scale": 0.20815160526163573
+            }
+          ]
+        },
+        "temporal_ridge": {
+          "mean_zero_lag_correlation": 0.5557953042088412,
+          "median_nrmse_test_p95_p05": 0.369278878051843,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.714397961927214,
+              "nrmse_test_p95_p05": 0.40861542655786376,
+              "bias_train_scale": 0.06408159654534938,
+              "rmse_train_scale": 0.14910560649167146
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7461256213388863,
+              "nrmse_test_p95_p05": 0.31591048533074373,
+              "bias_train_scale": 0.04556716852211242,
+              "rmse_train_scale": 0.16154538054758869
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7505177871280478,
+              "nrmse_test_p95_p05": 0.28889280511416726,
+              "bias_train_scale": 0.06963814853302792,
+              "rmse_train_scale": 0.16339761924989582
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.5148293069050132,
+              "nrmse_test_p95_p05": 0.43810812369252183,
+              "bias_train_scale": 0.01963425348840752,
+              "rmse_train_scale": 0.21204005976969717
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.6568755709975684,
+              "nrmse_test_p95_p05": 0.3133008328237628,
+              "bias_train_scale": 0.0196907624829787,
+              "rmse_train_scale": 0.2095810563655485
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.25517208177032114,
+              "nrmse_test_p95_p05": 0.40386620502666437,
+              "bias_train_scale": 0.005108623943785884,
+              "rmse_train_scale": 0.2517204073553858
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.3180191399960354,
+              "nrmse_test_p95_p05": 0.3822367427088275,
+              "bias_train_scale": -0.027005375886621497,
+              "rmse_train_scale": 0.300713702440529
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.5809214397511936,
+              "nrmse_test_p95_p05": 0.3186038026298326,
+              "bias_train_scale": 0.008559304936797369,
+              "rmse_train_scale": 0.22461823296262745
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.4464865942739359,
+              "nrmse_test_p95_p05": 0.35153140120925747,
+              "bias_train_scale": -0.035038548108760115,
+              "rmse_train_scale": 0.2826130958663354
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5880097513210069,
+              "nrmse_test_p95_p05": 0.38701418276471955,
+              "bias_train_scale": 0.05029185382267532,
+              "rmse_train_scale": 0.2491994282785315
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.4456035396497752,
+              "nrmse_test_p95_p05": 0.41209388627015897,
+              "bias_train_scale": 0.0029644971418133215,
+              "rmse_train_scale": 0.26757199679401583
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.6525848554470963,
+              "nrmse_test_p95_p05": 0.35632101339485855,
+              "bias_train_scale": -0.001331128720692777,
+              "rmse_train_scale": 0.20694883782092885
+            }
+          ]
+        },
+        "synergy_ridge": {
+          "mean_zero_lag_correlation": 0.5312729874732034,
+          "median_nrmse_test_p95_p05": 0.37074641595588836,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7066568442867704,
+              "nrmse_test_p95_p05": 0.44310293201596634,
+              "bias_train_scale": 0.08648314394290646,
+              "rmse_train_scale": 0.16169025230652304
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7136256179127328,
+              "nrmse_test_p95_p05": 0.33266281169213074,
+              "bias_train_scale": 0.05591759741847974,
+              "rmse_train_scale": 0.17011192411854467
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7178382794254694,
+              "nrmse_test_p95_p05": 0.28205922747109047,
+              "bias_train_scale": 0.05454729858059037,
+              "rmse_train_scale": 0.15953255131441435
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.4694205616671483,
+              "nrmse_test_p95_p05": 0.4704603118793875,
+              "bias_train_scale": 0.041448270874776164,
+              "rmse_train_scale": 0.22769820337818691
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.5558083029136177,
+              "nrmse_test_p95_p05": 0.34397580548921286,
+              "bias_train_scale": 0.010998864792706276,
+              "rmse_train_scale": 0.2301009289661608
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.2995608736586433,
+              "nrmse_test_p95_p05": 0.39358356934954214,
+              "bias_train_scale": 0.010097039024452527,
+              "rmse_train_scale": 0.24531147982167117
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.3193710600767452,
+              "nrmse_test_p95_p05": 0.38275198624245804,
+              "bias_train_scale": -0.03405324271143413,
+              "rmse_train_scale": 0.30111905538896233
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.5635465185493614,
+              "nrmse_test_p95_p05": 0.324717944966608,
+              "bias_train_scale": 0.009636214030185573,
+              "rmse_train_scale": 0.22892875228610235
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.42625769278182174,
+              "nrmse_test_p95_p05": 0.3587408456693187,
+              "bias_train_scale": -0.026011092112452016,
+              "rmse_train_scale": 0.28840911696523414
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5240683352806803,
+              "nrmse_test_p95_p05": 0.3918815758148247,
+              "bias_train_scale": 0.01127231354302833,
+              "rmse_train_scale": 0.252333555189923
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.42134819433477044,
+              "nrmse_test_p95_p05": 0.42006614482771765,
+              "bias_train_scale": 0.0005364728726385628,
+              "rmse_train_scale": 0.27274837337293384
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.6577735687906789,
+              "nrmse_test_p95_p05": 0.3529538223505623,
+              "bias_train_scale": 0.014289615661756405,
+              "rmse_train_scale": 0.204993196005985
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fold": 3,
+      "held_out_cohorts": {
+        "HS04": "healthy",
+        "HS09": "healthy",
+        "ST04": "stroke",
+        "ST09": "stroke"
+      },
+      "train_samples": 30000,
+      "test_samples": 39976,
+      "test_participants": 4,
+      "methods": {
+        "pose_ridge": {
+          "mean_zero_lag_correlation": 0.49588694740730205,
+          "median_nrmse_test_p95_p05": 0.36088434109612294,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.8086820250073414,
+              "nrmse_test_p95_p05": 0.2802249558319128,
+              "bias_train_scale": 0.049885780641467134,
+              "rmse_train_scale": 0.19145738207036544
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7838562449162101,
+              "nrmse_test_p95_p05": 0.2497614375933879,
+              "bias_train_scale": 0.0038079399296657005,
+              "rmse_train_scale": 0.22018671278601262
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.691890917938951,
+              "nrmse_test_p95_p05": 0.2621234920021964,
+              "bias_train_scale": 0.011383252454705077,
+              "rmse_train_scale": 0.267258147849144
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.7207571563805767,
+              "nrmse_test_p95_p05": 0.2861558576204443,
+              "bias_train_scale": 0.031387057934224576,
+              "rmse_train_scale": 0.24738899259022248
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.5106452910975349,
+              "nrmse_test_p95_p05": 0.3582841906766044,
+              "bias_train_scale": 0.026738304232307938,
+              "rmse_train_scale": 0.25685952578645077
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.16645723031781437,
+              "nrmse_test_p95_p05": 0.44512867148878904,
+              "bias_train_scale": 0.023023074835097506,
+              "rmse_train_scale": 0.35011097018761594
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.14928958661181901,
+              "nrmse_test_p95_p05": 0.5475741679257675,
+              "bias_train_scale": 0.10708635044569745,
+              "rmse_train_scale": 0.23432343584558696
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.5617916615217899,
+              "nrmse_test_p95_p05": 0.3634844915156415,
+              "bias_train_scale": 0.06260668916775697,
+              "rmse_train_scale": 0.21673271478267628
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.46296231186164893,
+              "nrmse_test_p95_p05": 0.33421376220239896,
+              "bias_train_scale": 0.06357804995820206,
+              "rmse_train_scale": 0.2769667743467745
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5330294457790571,
+              "nrmse_test_p95_p05": 0.46844738230510324,
+              "bias_train_scale": 0.04766305782866516,
+              "rmse_train_scale": 0.18636882009711
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.37648868673645386,
+              "nrmse_test_p95_p05": 0.5070653296177992,
+              "bias_train_scale": 0.06182915006512383,
+              "rmse_train_scale": 0.18821652382075843
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.5177072713540561,
+              "nrmse_test_p95_p05": 0.4218198217043744,
+              "bias_train_scale": 0.004241705101474479,
+              "rmse_train_scale": 0.19867259629000952
+            }
+          ]
+        },
+        "kinematic_ridge": {
+          "mean_zero_lag_correlation": 0.5171278205926173,
+          "median_nrmse_test_p95_p05": 0.35659190997314655,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.8239195064195795,
+              "nrmse_test_p95_p05": 0.2743577644534716,
+              "bias_train_scale": 0.0566261174220403,
+              "rmse_train_scale": 0.18744875586472523
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7927362468920649,
+              "nrmse_test_p95_p05": 0.2453689506775212,
+              "bias_train_scale": 0.010752594655514884,
+              "rmse_train_scale": 0.21631434856405934
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.6914883039869815,
+              "nrmse_test_p95_p05": 0.26378450597389924,
+              "bias_train_scale": 0.01992057182804288,
+              "rmse_train_scale": 0.2689516989087534
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.7184265283691358,
+              "nrmse_test_p95_p05": 0.2863792633376232,
+              "bias_train_scale": 0.040658517922311475,
+              "rmse_train_scale": 0.24758213249576685
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.5554195481445349,
+              "nrmse_test_p95_p05": 0.34889194343640345,
+              "bias_train_scale": 0.03733629377400768,
+              "rmse_train_scale": 0.25012607721415614
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.12721290975357497,
+              "nrmse_test_p95_p05": 0.44325014996041356,
+              "bias_train_scale": 0.022899061293534726,
+              "rmse_train_scale": 0.34863344012284136
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.19302184921864884,
+              "nrmse_test_p95_p05": 0.546684601565946,
+              "bias_train_scale": 0.10797945811330814,
+              "rmse_train_scale": 0.23394276367722003
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.5883091159220023,
+              "nrmse_test_p95_p05": 0.36429187650988964,
+              "bias_train_scale": 0.07316283708037562,
+              "rmse_train_scale": 0.21721412938429666
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.5016041067015172,
+              "nrmse_test_p95_p05": 0.3273918299466569,
+              "bias_train_scale": 0.06974019870619526,
+              "rmse_train_scale": 0.2713133609168965
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5732302688093233,
+              "nrmse_test_p95_p05": 0.4605513789997777,
+              "bias_train_scale": 0.05109752763718371,
+              "rmse_train_scale": 0.1832274452595451
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.37172866987277287,
+              "nrmse_test_p95_p05": 0.5236148787592262,
+              "bias_train_scale": 0.06624849919084543,
+              "rmse_train_scale": 0.19435951650485314
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.5228626125284229,
+              "nrmse_test_p95_p05": 0.42132370072833064,
+              "bias_train_scale": 0.006418620025737893,
+              "rmse_train_scale": 0.1984389286496737
+            }
+          ]
+        },
+        "temporal_ridge": {
+          "mean_zero_lag_correlation": 0.5200288447141539,
+          "median_nrmse_test_p95_p05": 0.3573850688645235,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.825457087538888,
+              "nrmse_test_p95_p05": 0.27377770123989864,
+              "bias_train_scale": 0.05789320241040322,
+              "rmse_train_scale": 0.18705244075433008
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.790493629442547,
+              "nrmse_test_p95_p05": 0.24668548847361144,
+              "bias_train_scale": 0.012390838784316897,
+              "rmse_train_scale": 0.217474992626541
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.6886167915570581,
+              "nrmse_test_p95_p05": 0.26515625939804305,
+              "bias_train_scale": 0.02154300148099401,
+              "rmse_train_scale": 0.270350323185586
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.7197373214764786,
+              "nrmse_test_p95_p05": 0.286077405321141,
+              "bias_train_scale": 0.04134041424574549,
+              "rmse_train_scale": 0.24732116858881142
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.5619919920406191,
+              "nrmse_test_p95_p05": 0.34700585787973953,
+              "bias_train_scale": 0.03803101491664168,
+              "rmse_train_scale": 0.2487739130542961
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.1308447794173438,
+              "nrmse_test_p95_p05": 0.4472460335352475,
+              "bias_train_scale": 0.02285371429429983,
+              "rmse_train_scale": 0.3517763575863755
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.19629222639463242,
+              "nrmse_test_p95_p05": 0.5502905056111916,
+              "bias_train_scale": 0.10832922477256506,
+              "rmse_train_scale": 0.2354858383412644
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.587236572562216,
+              "nrmse_test_p95_p05": 0.36776427984930743,
+              "bias_train_scale": 0.0747816180379018,
+              "rmse_train_scale": 0.2192845984693307
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.5074937295281634,
+              "nrmse_test_p95_p05": 0.32789795557462903,
+              "bias_train_scale": 0.07113573552991391,
+              "rmse_train_scale": 0.2717327930242697
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5660329024855184,
+              "nrmse_test_p95_p05": 0.47467522316332833,
+              "bias_train_scale": 0.05608161459931464,
+              "rmse_train_scale": 0.18884652708479477
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.3890358464597054,
+              "nrmse_test_p95_p05": 0.5130163273050856,
+              "bias_train_scale": 0.06163279723315553,
+              "rmse_train_scale": 0.1904254622603293
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.5388028165013635,
+              "nrmse_test_p95_p05": 0.415590817263672,
+              "bias_train_scale": 0.0072067365017290524,
+              "rmse_train_scale": 0.1957388022365768
+            }
+          ]
+        },
+        "synergy_ridge": {
+          "mean_zero_lag_correlation": 0.5120439036004604,
+          "median_nrmse_test_p95_p05": 0.3739617409353748,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.8253180241885916,
+              "nrmse_test_p95_p05": 0.2768556228554966,
+              "bias_train_scale": 0.0671114810328177,
+              "rmse_train_scale": 0.1891553612918344
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.8343185947937288,
+              "nrmse_test_p95_p05": 0.22661207000037792,
+              "bias_train_scale": 0.030663588572720717,
+              "rmse_train_scale": 0.19977850564845548
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7199373508579762,
+              "nrmse_test_p95_p05": 0.2517931815290059,
+              "bias_train_scale": 0.004399944342391692,
+              "rmse_train_scale": 0.25672548012568647
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.6352581159096813,
+              "nrmse_test_p95_p05": 0.3148418480221454,
+              "bias_train_scale": 0.015311784865665487,
+              "rmse_train_scale": 0.27218875844489354
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.40147465792401094,
+              "nrmse_test_p95_p05": 0.3939651438643884,
+              "bias_train_scale": 0.04743094809312552,
+              "rmse_train_scale": 0.28243975777523894
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.09692914867067962,
+              "nrmse_test_p95_p05": 0.4358814947394957,
+              "bias_train_scale": 0.024882623955447155,
+              "rmse_train_scale": 0.34283770690317483
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.19415995661035873,
+              "nrmse_test_p95_p05": 0.5489835185387002,
+              "bias_train_scale": 0.11281504174617436,
+              "rmse_train_scale": 0.23492653931042798
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.6131646084979113,
+              "nrmse_test_p95_p05": 0.3539583380063612,
+              "bias_train_scale": 0.08134881188013186,
+              "rmse_train_scale": 0.21105261244077486
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.45401845092148085,
+              "nrmse_test_p95_p05": 0.33827830009080423,
+              "bias_train_scale": 0.06578146116328804,
+              "rmse_train_scale": 0.2803351034686618
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.565783014942985,
+              "nrmse_test_p95_p05": 0.4365582880868112,
+              "bias_train_scale": 0.03496145101239034,
+              "rmse_train_scale": 0.17368194620706048
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.48343244376512645,
+              "nrmse_test_p95_p05": 0.47463176889987546,
+              "bias_train_scale": 0.05441475263347264,
+              "rmse_train_scale": 0.1761775779554231
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.514590773464353,
+              "nrmse_test_p95_p05": 0.42490061666870205,
+              "bias_train_scale": 0.028075855685874593,
+              "rmse_train_scale": 0.20012361756190492
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fold": 4,
+      "held_out_cohorts": {
+        "HS05": "healthy",
+        "HS10": "healthy",
+        "ST05": "stroke",
+        "ST10": "stroke"
+      },
+      "train_samples": 30000,
+      "test_samples": 39592,
+      "test_participants": 4,
+      "methods": {
+        "pose_ridge": {
+          "mean_zero_lag_correlation": 0.49743000375481367,
+          "median_nrmse_test_p95_p05": 0.33588101131544046,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7114583013957139,
+              "nrmse_test_p95_p05": 0.2865639444504781,
+              "bias_train_scale": -0.07895396329637266,
+              "rmse_train_scale": 0.22210774837342867
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.7924088608022974,
+              "nrmse_test_p95_p05": 0.23226067060837133,
+              "bias_train_scale": -0.01069669064480791,
+              "rmse_train_scale": 0.13660349088122845
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.7796081378924313,
+              "nrmse_test_p95_p05": 0.23174332222630742,
+              "bias_train_scale": -0.006152727994650944,
+              "rmse_train_scale": 0.18129958500810933
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.591002185525467,
+              "nrmse_test_p95_p05": 0.34692068188808595,
+              "bias_train_scale": -0.006984869614165134,
+              "rmse_train_scale": 0.188164411520069
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.6349774130521438,
+              "nrmse_test_p95_p05": 0.29795277210696225,
+              "bias_train_scale": -0.033084278066028386,
+              "rmse_train_scale": 0.2849634462686837
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.08905027031969726,
+              "nrmse_test_p95_p05": 0.33091489469394536,
+              "bias_train_scale": -0.20163752675357485,
+              "rmse_train_scale": 0.6216956763683872
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.18881121446416557,
+              "nrmse_test_p95_p05": 0.3408471279369355,
+              "bias_train_scale": -0.15124052061435356,
+              "rmse_train_scale": 0.49815219720347503
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.5048572056225866,
+              "nrmse_test_p95_p05": 0.35182120972393893,
+              "bias_train_scale": -0.023124756419739365,
+              "rmse_train_scale": 0.23629953079078123
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.4464974972581957,
+              "nrmse_test_p95_p05": 0.32534564745932715,
+              "bias_train_scale": -0.028937612803588073,
+              "rmse_train_scale": 0.29373149520783165
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.5756866238609664,
+              "nrmse_test_p95_p05": 0.35127533449637194,
+              "bias_train_scale": -0.012821040358072957,
+              "rmse_train_scale": 0.260988964910822
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.3028641912474451,
+              "nrmse_test_p95_p05": 0.5634756619117873,
+              "bias_train_scale": 0.029752005644798307,
+              "rmse_train_scale": 0.2190445245367386
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.5300386842560488,
+              "nrmse_test_p95_p05": 0.38655916976151183,
+              "bias_train_scale": -0.029334917565411837,
+              "rmse_train_scale": 0.21776131669144713
+            }
+          ]
+        },
+        "kinematic_ridge": {
+          "mean_zero_lag_correlation": 0.5315578446238579,
+          "median_nrmse_test_p95_p05": 0.33319276932829434,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7203904528162176,
+              "nrmse_test_p95_p05": 0.28545979538537675,
+              "bias_train_scale": -0.08295002763462983,
+              "rmse_train_scale": 0.22125195312260404
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.8165405315411401,
+              "nrmse_test_p95_p05": 0.22032955234147303,
+              "bias_train_scale": -0.014496221391914888,
+              "rmse_train_scale": 0.12958623565198105
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.8214208594885695,
+              "nrmse_test_p95_p05": 0.21341345301398817,
+              "bias_train_scale": -0.010161311692957494,
+              "rmse_train_scale": 0.16695959173658304
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.6172787287835202,
+              "nrmse_test_p95_p05": 0.33913282775407,
+              "bias_train_scale": -0.01198770046089633,
+              "rmse_train_scale": 0.18394039990405361
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.7022334591439691,
+              "nrmse_test_p95_p05": 0.2779687756877545,
+              "bias_train_scale": -0.030816312036870137,
+              "rmse_train_scale": 0.26585065718614376
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.0357655019509321,
+              "nrmse_test_p95_p05": 0.3289486272008472,
+              "bias_train_scale": -0.2047273599475179,
+              "rmse_train_scale": 0.618001614787468
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.23933628112797375,
+              "nrmse_test_p95_p05": 0.3379059604872062,
+              "bias_train_scale": -0.15285060928245534,
+              "rmse_train_scale": 0.4938536454266296
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.5496113785674217,
+              "nrmse_test_p95_p05": 0.3402133343281795,
+              "bias_train_scale": -0.01758628023186559,
+              "rmse_train_scale": 0.22850314036949854
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.45668946079249306,
+              "nrmse_test_p95_p05": 0.3237687515816436,
+              "bias_train_scale": -0.024104558085556064,
+              "rmse_train_scale": 0.29230782783266884
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.6219703345966049,
+              "nrmse_test_p95_p05": 0.33743691145574145,
+              "bias_train_scale": -0.009324339595741263,
+              "rmse_train_scale": 0.25070735572653263
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.33071577992298595,
+              "nrmse_test_p95_p05": 0.555256397412852,
+              "bias_train_scale": 0.02729586311915534,
+              "rmse_train_scale": 0.2158493823045035
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.5382723706563307,
+              "nrmse_test_p95_p05": 0.38375407581085563,
+              "bias_train_scale": -0.026903137342975992,
+              "rmse_train_scale": 0.21618111629802492
+            }
+          ]
+        },
+        "temporal_ridge": {
+          "mean_zero_lag_correlation": 0.5360949277832853,
+          "median_nrmse_test_p95_p05": 0.32976022022704055,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7234343779247433,
+              "nrmse_test_p95_p05": 0.2837457400437378,
+              "bias_train_scale": -0.0823830324249398,
+              "rmse_train_scale": 0.21992343646902113
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.8198748561437096,
+              "nrmse_test_p95_p05": 0.21861694826268413,
+              "bias_train_scale": -0.013167653995180868,
+              "rmse_train_scale": 0.12857897215339903
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.8217333163524987,
+              "nrmse_test_p95_p05": 0.21286455468694343,
+              "bias_train_scale": -0.008946317517439835,
+              "rmse_train_scale": 0.16653017250694208
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.6210004105634795,
+              "nrmse_test_p95_p05": 0.3385355622458841,
+              "bias_train_scale": -0.010562840346857352,
+              "rmse_train_scale": 0.18361645233120386
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.7114756264804747,
+              "nrmse_test_p95_p05": 0.2752450693247611,
+              "bias_train_scale": -0.03143727288922304,
+              "rmse_train_scale": 0.2632456914852577
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": -0.04143306397470776,
+              "nrmse_test_p95_p05": 0.3294427586902703,
+              "bias_train_scale": -0.20446503149751472,
+              "rmse_train_scale": 0.6189299483725003
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.23032651507293347,
+              "nrmse_test_p95_p05": 0.3383339165785808,
+              "bias_train_scale": -0.15238861770806686,
+              "rmse_train_scale": 0.4944791084267588
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.5549329861755666,
+              "nrmse_test_p95_p05": 0.33901835239661793,
+              "bias_train_scale": -0.018043411626894577,
+              "rmse_train_scale": 0.22770053477913907
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.45931377571257787,
+              "nrmse_test_p95_p05": 0.3235533445812288,
+              "bias_train_scale": -0.023504532783940695,
+              "rmse_train_scale": 0.2921133521394971
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.6460441674834552,
+              "nrmse_test_p95_p05": 0.33007768176381075,
+              "bias_train_scale": -0.010056090743958714,
+              "rmse_train_scale": 0.24523962841629696
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.33363415949172054,
+              "nrmse_test_p95_p05": 0.5571157018759398,
+              "bias_train_scale": 0.02937433617616711,
+              "rmse_train_scale": 0.21657216500767174
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.552802005972971,
+              "nrmse_test_p95_p05": 0.37933835142621297,
+              "bias_train_scale": -0.025835463724537558,
+              "rmse_train_scale": 0.2136935955473477
+            }
+          ]
+        },
+        "synergy_ridge": {
+          "mean_zero_lag_correlation": 0.5199365541905997,
+          "median_nrmse_test_p95_p05": 0.3336311503357004,
+          "per_channel": [
+            {
+              "channel": "posterior_deltoid",
+              "zero_lag_correlation": 0.7293381735788924,
+              "nrmse_test_p95_p05": 0.27635088279604625,
+              "bias_train_scale": -0.0693056943328995,
+              "rmse_train_scale": 0.214191888154465
+            },
+            {
+              "channel": "mediolateral_deltoid",
+              "zero_lag_correlation": 0.8200411504247376,
+              "nrmse_test_p95_p05": 0.21739567858045988,
+              "bias_train_scale": -0.004016505822304205,
+              "rmse_train_scale": 0.1278606856632143
+            },
+            {
+              "channel": "anterior_deltoid",
+              "zero_lag_correlation": 0.8245192473192913,
+              "nrmse_test_p95_p05": 0.2234646739774027,
+              "bias_train_scale": -0.039808156302526,
+              "rmse_train_scale": 0.17482295613468346
+            },
+            {
+              "channel": "triceps",
+              "zero_lag_correlation": 0.5816536613854782,
+              "nrmse_test_p95_p05": 0.3506803174024395,
+              "bias_train_scale": -0.007510707365383754,
+              "rmse_train_scale": 0.19020357966720328
+            },
+            {
+              "channel": "biceps",
+              "zero_lag_correlation": 0.6531550485723085,
+              "nrmse_test_p95_p05": 0.3015158146974102,
+              "bias_train_scale": -0.03727022005209419,
+              "rmse_train_scale": 0.2883711571236498
+            },
+            {
+              "channel": "flexor_carpi_radialis",
+              "zero_lag_correlation": 0.047144588788298775,
+              "nrmse_test_p95_p05": 0.3191236793308516,
+              "bias_train_scale": -0.18886894925846562,
+              "rmse_train_scale": 0.5995433111291503
+            },
+            {
+              "channel": "flexor_superficialis_digitorum",
+              "zero_lag_correlation": 0.1456738990836993,
+              "nrmse_test_p95_p05": 0.3481386213405492,
+              "bias_train_scale": -0.17063123714772974,
+              "rmse_train_scale": 0.5088088029430923
+            },
+            {
+              "channel": "extensor_carpi_radialis",
+              "zero_lag_correlation": 0.49820750102362177,
+              "nrmse_test_p95_p05": 0.35401896640036024,
+              "bias_train_scale": 0.0028639119772137607,
+              "rmse_train_scale": 0.237775646661789
+            },
+            {
+              "channel": "extensor_digitorum_communis",
+              "zero_lag_correlation": 0.4827876884343526,
+              "nrmse_test_p95_p05": 0.31870701693307113,
+              "bias_train_scale": -0.028642671764882444,
+              "rmse_train_scale": 0.28773794685137694
+            },
+            {
+              "channel": "abductor_pollicis_brevis",
+              "zero_lag_correlation": 0.6003061223213675,
+              "nrmse_test_p95_p05": 0.3544480271001899,
+              "bias_train_scale": -0.03213938262756193,
+              "rmse_train_scale": 0.2633461977630456
+            },
+            {
+              "channel": "abductor_digiti_minimi",
+              "zero_lag_correlation": 0.3833291321501453,
+              "nrmse_test_p95_p05": 0.5412739027895007,
+              "bias_train_scale": 0.02327357597213116,
+              "rmse_train_scale": 0.21041385226542797
+            },
+            {
+              "channel": "first_dorsal_interosseus",
+              "zero_lag_correlation": 0.47308243720500487,
+              "nrmse_test_p95_p05": 0.39986786147565195,
+              "bias_train_scale": -0.013150359606676189,
+              "rmse_train_scale": 0.22525853434353313
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "overall": {
+    "pose_ridge": {
+      "mean_zero_lag_correlation": 0.47504218111747815,
+      "median_nrmse_test_p95_p05": 0.3583049494658228,
+      "median_onset_abs_error_ms": 440.0,
+      "median_offset_abs_error_ms": 600.0,
+      "miss_fraction": 0.09920113257154414,
+      "per_channel": [
+        {
+          "channel": "posterior_deltoid",
+          "zero_lag_correlation": 0.7279468550847993,
+          "nrmse_test_p95_p05": 0.3072577342523671,
+          "bias_train_scale": 0.01178780694339922,
+          "rmse_train_scale": 0.18712747045907271
+        },
+        {
+          "channel": "mediolateral_deltoid",
+          "zero_lag_correlation": 0.7347559057375495,
+          "nrmse_test_p95_p05": 0.3119911437839645,
+          "bias_train_scale": 0.013898935068041405,
+          "rmse_train_scale": 0.18752918726859452
+        },
+        {
+          "channel": "anterior_deltoid",
+          "zero_lag_correlation": 0.7272055390358965,
+          "nrmse_test_p95_p05": 0.27294297302579046,
+          "bias_train_scale": 0.021533168392670672,
+          "rmse_train_scale": 0.188927774982552
+        },
+        {
+          "channel": "triceps",
+          "zero_lag_correlation": 0.6264411212954476,
+          "nrmse_test_p95_p05": 0.3687018198836824,
+          "bias_train_scale": 0.017093490429740565,
+          "rmse_train_scale": 0.2230283083039402
+        },
+        {
+          "channel": "biceps",
+          "zero_lag_correlation": 0.5686886190431447,
+          "nrmse_test_p95_p05": 0.3304774795377672,
+          "bias_train_scale": 0.011761571865351886,
+          "rmse_train_scale": 0.23382351647329958
+        },
+        {
+          "channel": "flexor_carpi_radialis",
+          "zero_lag_correlation": -0.05331848837785279,
+          "nrmse_test_p95_p05": 0.4433530351622619,
+          "bias_train_scale": 0.010532730173132401,
+          "rmse_train_scale": 0.39426095409777645
+        },
+        {
+          "channel": "flexor_superficialis_digitorum",
+          "zero_lag_correlation": 0.02467401975168281,
+          "nrmse_test_p95_p05": 0.418107969076531,
+          "bias_train_scale": 0.01907412355982086,
+          "rmse_train_scale": 0.35843080845329844
+        },
+        {
+          "channel": "extensor_carpi_radialis",
+          "zero_lag_correlation": 0.48866649662135564,
+          "nrmse_test_p95_p05": 0.34190538702847745,
+          "bias_train_scale": 0.01634872479426209,
+          "rmse_train_scale": 0.24962365162457467
+        },
+        {
+          "channel": "extensor_digitorum_communis",
+          "zero_lag_correlation": 0.39189590082613635,
+          "nrmse_test_p95_p05": 0.3479080790479632,
+          "bias_train_scale": 0.020115833940879665,
+          "rmse_train_scale": 0.27431599881567237
+        },
+        {
+          "channel": "abductor_pollicis_brevis",
+          "zero_lag_correlation": 0.5437861461845171,
+          "nrmse_test_p95_p05": 0.3896288392883762,
+          "bias_train_scale": 0.02339151361161677,
+          "rmse_train_scale": 0.228511071702
+        },
+        {
+          "channel": "abductor_digiti_minimi",
+          "zero_lag_correlation": 0.3824648603337336,
+          "nrmse_test_p95_p05": 0.4427524103334167,
+          "bias_train_scale": 0.020764877573668593,
+          "rmse_train_scale": 0.27683508655498806
+        },
+        {
+          "channel": "first_dorsal_interosseus",
+          "zero_lag_correlation": 0.5372991978733271,
+          "nrmse_test_p95_p05": 0.4014910947961386,
+          "bias_train_scale": 0.004675973106229394,
+          "rmse_train_scale": 0.24601978932026222
+        }
+      ]
+    },
+    "kinematic_ridge": {
+      "mean_zero_lag_correlation": 0.5000374162421458,
+      "median_nrmse_test_p95_p05": 0.35210921509093784,
+      "median_onset_abs_error_ms": 360.0,
+      "median_offset_abs_error_ms": 560.0,
+      "miss_fraction": 0.0528870462129639,
+      "per_channel": [
+        {
+          "channel": "posterior_deltoid",
+          "zero_lag_correlation": 0.7365276530452334,
+          "nrmse_test_p95_p05": 0.3039483358234186,
+          "bias_train_scale": 0.013524735184345752,
+          "rmse_train_scale": 0.18511196592423257
+        },
+        {
+          "channel": "mediolateral_deltoid",
+          "zero_lag_correlation": 0.7454095330799373,
+          "nrmse_test_p95_p05": 0.30757891771794604,
+          "bias_train_scale": 0.01468064303961918,
+          "rmse_train_scale": 0.18487712106514265
+        },
+        {
+          "channel": "anterior_deltoid",
+          "zero_lag_correlation": 0.7442297385767996,
+          "nrmse_test_p95_p05": 0.2666531843000691,
+          "bias_train_scale": 0.021707287104207,
+          "rmse_train_scale": 0.18457406044692046
+        },
+        {
+          "channel": "triceps",
+          "zero_lag_correlation": 0.6436731622100406,
+          "nrmse_test_p95_p05": 0.36273663786323895,
+          "bias_train_scale": 0.017603085785913943,
+          "rmse_train_scale": 0.2194199603571785
+        },
+        {
+          "channel": "biceps",
+          "zero_lag_correlation": 0.6178950026409571,
+          "nrmse_test_p95_p05": 0.3163766455519655,
+          "bias_train_scale": 0.015361113066323737,
+          "rmse_train_scale": 0.22384671989285493
+        },
+        {
+          "channel": "flexor_carpi_radialis",
+          "zero_lag_correlation": -0.024969085194284094,
+          "nrmse_test_p95_p05": 0.44270432059247966,
+          "bias_train_scale": 0.01098927971813707,
+          "rmse_train_scale": 0.3936840711062664
+        },
+        {
+          "channel": "flexor_superficialis_digitorum",
+          "zero_lag_correlation": 0.0631118739543168,
+          "nrmse_test_p95_p05": 0.4153883464208533,
+          "bias_train_scale": 0.02028893286778245,
+          "rmse_train_scale": 0.35609936150834903
+        },
+        {
+          "channel": "extensor_carpi_radialis",
+          "zero_lag_correlation": 0.5241658679047517,
+          "nrmse_test_p95_p05": 0.33424827396246143,
+          "bias_train_scale": 0.019034271843445357,
+          "rmse_train_scale": 0.2440332263286961
+        },
+        {
+          "channel": "extensor_digitorum_communis",
+          "zero_lag_correlation": 0.4281155613703162,
+          "nrmse_test_p95_p05": 0.3414817923186367,
+          "bias_train_scale": 0.021468624151773856,
+          "rmse_train_scale": 0.2692490476035734
+        },
+        {
+          "channel": "abductor_pollicis_brevis",
+          "zero_lag_correlation": 0.5805926276880101,
+          "nrmse_test_p95_p05": 0.37805506488400353,
+          "bias_train_scale": 0.025978335040917237,
+          "rmse_train_scale": 0.22172323844609734
+        },
+        {
+          "channel": "abductor_digiti_minimi",
+          "zero_lag_correlation": 0.39868962821300413,
+          "nrmse_test_p95_p05": 0.4398235584864964,
+          "bias_train_scale": 0.021870198070655943,
+          "rmse_train_scale": 0.27500379453799295
+        },
+        {
+          "channel": "first_dorsal_interosseus",
+          "zero_lag_correlation": 0.543007431416666,
+          "nrmse_test_p95_p05": 0.3999522657029645,
+          "bias_train_scale": 0.00605049296152844,
+          "rmse_train_scale": 0.2450768483330037
+        }
+      ]
+    },
+    "temporal_ridge": {
+      "mean_zero_lag_correlation": 0.5031437404801686,
+      "median_nrmse_test_p95_p05": 0.351675855134128,
+      "median_onset_abs_error_ms": 360.0,
+      "median_offset_abs_error_ms": 560.0,
+      "miss_fraction": 0.04975224997471939,
+      "per_channel": [
+        {
+          "channel": "posterior_deltoid",
+          "zero_lag_correlation": 0.736864733337391,
+          "nrmse_test_p95_p05": 0.3040649123712716,
+          "bias_train_scale": 0.014121191816261583,
+          "rmse_train_scale": 0.18518296389135505
+        },
+        {
+          "channel": "mediolateral_deltoid",
+          "zero_lag_correlation": 0.7456467927362279,
+          "nrmse_test_p95_p05": 0.3077683736095286,
+          "bias_train_scale": 0.015214545271283452,
+          "rmse_train_scale": 0.18499099772504016
+        },
+        {
+          "channel": "anterior_deltoid",
+          "zero_lag_correlation": 0.7442044185959419,
+          "nrmse_test_p95_p05": 0.26698575528289964,
+          "bias_train_scale": 0.022336655816835454,
+          "rmse_train_scale": 0.18480426199823133
+        },
+        {
+          "channel": "triceps",
+          "zero_lag_correlation": 0.6439577583707388,
+          "nrmse_test_p95_p05": 0.36286569117020634,
+          "bias_train_scale": 0.018089752246794856,
+          "rmse_train_scale": 0.21949802490468479
+        },
+        {
+          "channel": "biceps",
+          "zero_lag_correlation": 0.6221866238345471,
+          "nrmse_test_p95_p05": 0.3150670151364152,
+          "bias_train_scale": 0.015955467134675418,
+          "rmse_train_scale": 0.22292011397261896
+        },
+        {
+          "channel": "flexor_carpi_radialis",
+          "zero_lag_correlation": -0.027143177065848702,
+          "nrmse_test_p95_p05": 0.4444231917528648,
+          "bias_train_scale": 0.01133641027453342,
+          "rmse_train_scale": 0.3952126132158667
+        },
+        {
+          "channel": "flexor_superficialis_digitorum",
+          "zero_lag_correlation": 0.06898996419567792,
+          "nrmse_test_p95_p05": 0.41539784122151524,
+          "bias_train_scale": 0.020588177235154353,
+          "rmse_train_scale": 0.35610750110225553
+        },
+        {
+          "channel": "extensor_carpi_radialis",
+          "zero_lag_correlation": 0.5247811594485963,
+          "nrmse_test_p95_p05": 0.33474478586431405,
+          "bias_train_scale": 0.02023344314378487,
+          "rmse_train_scale": 0.24439572753141972
+        },
+        {
+          "channel": "extensor_digitorum_communis",
+          "zero_lag_correlation": 0.4368697670645679,
+          "nrmse_test_p95_p05": 0.34048601909804965,
+          "bias_train_scale": 0.02245767815193921,
+          "rmse_train_scale": 0.2684639076713628
+        },
+        {
+          "channel": "abductor_pollicis_brevis",
+          "zero_lag_correlation": 0.5922606435517661,
+          "nrmse_test_p95_p05": 0.3744491887378024,
+          "bias_train_scale": 0.026108188137371223,
+          "rmse_train_scale": 0.21960844985884076
+        },
+        {
+          "channel": "abductor_digiti_minimi",
+          "zero_lag_correlation": 0.400798082792157,
+          "nrmse_test_p95_p05": 0.43995259625805516,
+          "bias_train_scale": 0.022359825771144468,
+          "rmse_train_scale": 0.2750844766118216
+        },
+        {
+          "channel": "first_dorsal_interosseus",
+          "zero_lag_correlation": 0.5483081189002602,
+          "nrmse_test_p95_p05": 0.39835046495797954,
+          "bias_train_scale": 0.006240937092233946,
+          "rmse_train_scale": 0.24409532050605567
+        }
+      ]
+    },
+    "synergy_ridge": {
+      "mean_zero_lag_correlation": 0.48734764849014073,
+      "median_nrmse_test_p95_p05": 0.35724623233254815,
+      "median_onset_abs_error_ms": 400.0,
+      "median_offset_abs_error_ms": 600.0,
+      "miss_fraction": 0.0627970472241885,
+      "per_channel": [
+        {
+          "channel": "posterior_deltoid",
+          "zero_lag_correlation": 0.7411045361220484,
+          "nrmse_test_p95_p05": 0.30105124661033084,
+          "bias_train_scale": 0.020228898094252365,
+          "rmse_train_scale": 0.18334756777992384
+        },
+        {
+          "channel": "mediolateral_deltoid",
+          "zero_lag_correlation": 0.7581923978652969,
+          "nrmse_test_p95_p05": 0.30123694173611204,
+          "bias_train_scale": 0.024935494476753032,
+          "rmse_train_scale": 0.18106513593272555
+        },
+        {
+          "channel": "anterior_deltoid",
+          "zero_lag_correlation": 0.7359609399249363,
+          "nrmse_test_p95_p05": 0.2672607562637488,
+          "bias_train_scale": 0.013989947501821294,
+          "rmse_train_scale": 0.18499461430096284
+        },
+        {
+          "channel": "triceps",
+          "zero_lag_correlation": 0.6222162432841734,
+          "nrmse_test_p95_p05": 0.371306117250887,
+          "bias_train_scale": 0.011357818260731466,
+          "rmse_train_scale": 0.22460365186018108
+        },
+        {
+          "channel": "biceps",
+          "zero_lag_correlation": 0.5231329808802205,
+          "nrmse_test_p95_p05": 0.3431863474142092,
+          "bias_train_scale": 0.02142815437642599,
+          "rmse_train_scale": 0.2428154519643975
+        },
+        {
+          "channel": "flexor_carpi_radialis",
+          "zero_lag_correlation": 0.007823109214631339,
+          "nrmse_test_p95_p05": 0.43267946127827933,
+          "bias_train_scale": 0.01674550269125963,
+          "rmse_train_scale": 0.38476925540760754
+        },
+        {
+          "channel": "flexor_superficialis_digitorum",
+          "zero_lag_correlation": 0.040752722070765156,
+          "nrmse_test_p95_p05": 0.41867114970486674,
+          "bias_train_scale": 0.015295358825298774,
+          "rmse_train_scale": 0.35891360548863227
+        },
+        {
+          "channel": "extensor_carpi_radialis",
+          "zero_lag_correlation": 0.5111472839761086,
+          "nrmse_test_p95_p05": 0.33757500360658516,
+          "bias_train_scale": 0.02678105078616566,
+          "rmse_train_scale": 0.24646205732475382
+        },
+        {
+          "channel": "extensor_digitorum_communis",
+          "zero_lag_correlation": 0.4245353183732271,
+          "nrmse_test_p95_p05": 0.3424950655790489,
+          "bias_train_scale": 0.014598964971166585,
+          "rmse_train_scale": 0.27004798583824674
+        },
+        {
+          "channel": "abductor_pollicis_brevis",
+          "zero_lag_correlation": 0.5420630847476469,
+          "nrmse_test_p95_p05": 0.3839281722709318,
+          "bias_train_scale": 0.015301312520516603,
+          "rmse_train_scale": 0.2251677218310005
+        },
+        {
+          "channel": "abductor_digiti_minimi",
+          "zero_lag_correlation": 0.4298339015092964,
+          "nrmse_test_p95_p05": 0.4294787528036949,
+          "bias_train_scale": 0.013128268917816885,
+          "rmse_train_scale": 0.2685356080081076
+        },
+        {
+          "channel": "first_dorsal_interosseus",
+          "zero_lag_correlation": 0.5114092639133379,
+          "nrmse_test_p95_p05": 0.4096461976881488,
+          "bias_train_scale": 0.014020055977720873,
+          "rmse_train_scale": 0.25101695294700754
+        }
+      ]
+    }
+  },
+  "timing_metric_note": "event-conditioned 20%-of-observed-EMG-peak threshold is used only to score onset/offset timing; it is not supplied to the predictor or its training",
+  "kinematics_not_available": false,
+  "external_force_available": false,
+  "external_force_note": "this upper-limb collection contains kinematics and EMG, but no instrumented external force, so torque residual/GRF are not identifiable from this benchmark"
+}

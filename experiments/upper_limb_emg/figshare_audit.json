@@ -1,0 +1,238 @@
+{
+  "source": "Figshare collection 10.6084/m9.figshare.c.7720187.v1",
+  "license": "CC BY 4.0",
+  "participants": 20,
+  "sampling_hz": {
+    "kinematics": 125,
+    "emg": 1000
+  },
+  "groups": {
+    "healthy": {
+      "participants": 10,
+      "tasks": 60,
+      "movement_repetitions": 299,
+      "duration_s": 2951.66,
+      "angle_frames": 369176,
+      "emg_samples": 2951937,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 14.0,
+      "min_finite_fraction": 0.960805704858709
+    },
+    "stroke": {
+      "participants": 10,
+      "tasks": 120,
+      "movement_repetitions": 598,
+      "duration_s": 6966.47,
+      "angle_frames": 871087,
+      "emg_samples": 6967173,
+      "corrupt_emg_trials": 12,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 14.125,
+      "min_finite_fraction": 0.8200629485254618
+    }
+  },
+  "sync_policy": "use each file's shared acquisition start; resample EMG envelope to kinematic timestamps and crop to the common duration; never align to held-out EMG labels",
+  "participant_audit": [
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 30,
+      "duration_s": 295.5,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 3.5
+    },
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 30,
+      "duration_s": 226.28,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 14.0
+    },
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 30,
+      "duration_s": 270.03,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 2.5
+    },
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 30,
+      "duration_s": 333.55,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 13.5
+    },
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 30,
+      "duration_s": 245.2,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 13.625
+    },
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 29,
+      "duration_s": 388.7,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 6.0
+    },
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 30,
+      "duration_s": 302.62,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 2.0
+    },
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 30,
+      "duration_s": 255.19,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 1.75
+    },
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 30,
+      "duration_s": 323.02,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 1.875
+    },
+    {
+      "group": "healthy",
+      "side": "dom",
+      "tasks": 6,
+      "repetitions": 30,
+      "duration_s": 311.57,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 2.125
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 60,
+      "duration_s": 1024.57,
+      "corrupt_emg_trials": 1,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 6.75
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 60,
+      "duration_s": 842.38,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 14.0
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 59,
+      "duration_s": 696.23,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 2.75
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 60,
+      "duration_s": 510.3,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 14.125
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 60,
+      "duration_s": 402.7,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 5.0
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 60,
+      "duration_s": 529.45,
+      "corrupt_emg_trials": 2,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 3.5
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 59,
+      "duration_s": 767.85,
+      "corrupt_emg_trials": 2,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 2.625
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 60,
+      "duration_s": 593.73,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 2.875
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 60,
+      "duration_s": 913.82,
+      "corrupt_emg_trials": 7,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 3.125
+    },
+    {
+      "group": "stroke",
+      "side": "nonpleg",
+      "tasks": 12,
+      "repetitions": 60,
+      "duration_s": 685.44,
+      "corrupt_emg_trials": 0,
+      "event_bounds_errors": 0,
+      "max_abs_rate_mismatch_kinematic_frames": 2.5
+    }
+  ]
+}
