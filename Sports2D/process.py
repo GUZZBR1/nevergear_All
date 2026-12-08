@@ -102,9 +102,11 @@ warnings.filterwarnings("ignore", category=RuntimeWarning, message="invalid valu
 warnings.filterwarnings("ignore", message=".*Input.*has a dynamic shape.*but the runtime shape.*has zero elements.*")
 
 
-# Not safe, but to be used until OpenMMLab/RTMlib's SSL certificates are updated
-import ssl
-ssl._create_default_https_context = ssl._create_unverified_context
+# NOTE: TLS certificate verification stays enabled. Disabling it globally
+# (ssl._create_default_https_context = ssl._create_unverified_context) would
+# expose model downloads to MITM attacks for the whole process. If a download
+# fails on a machine with broken CA certificates, fix the CA bundle there
+# instead of weakening verification here.
 
 
 ## CONSTANTS
@@ -199,9 +201,9 @@ def setup_video(video_file_path, vid_output_path, save_vid):
     try:
         cap = cv2.VideoCapture(str(video_file_path.absolute()))
         if not cap.isOpened():
-            raise
-    except:
-        raise NameError(f"{video_file_path} is not a video. Check video_dir and video_input in your Config.toml file.")
+            raise FileNotFoundError(f"Could not open {video_file_path}")
+    except Exception as exc:
+        raise NameError(f"{video_file_path} is not a video. Check video_dir and video_input in your Config.toml file.") from exc
     
     cam_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     cam_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -247,8 +249,8 @@ def compute_angle(ang_name, person_X_flipped, person_Y, angle_dict, keypoints_id
         try:
             angle_coords = [[person_X_flipped[keypoints_ids[keypoints_names.index(kpt)]], person_Y[keypoints_ids[keypoints_names.index(kpt)]]] for kpt in ang_params[0]]
             ang = fixed_angles(angle_coords, ang_name)
-        except:
-            ang = np.nan    
+        except Exception:
+            ang = np.nan
     else:
         ang = np.nan
     
@@ -1365,8 +1367,8 @@ def get_floor_params(floor_angle='auto', xy_origin=['auto'],
     else:
         try:
             floor_angle_estim =  np.radians(float(floor_angle))
-        except:
-            raise ValueError(f'Invalid floor_angle: {floor_angle}. Must be "auto", "from_calib", "from_kinematics", or a numeric value in degrees.')
+        except Exception as exc:
+            raise ValueError(f'Invalid floor_angle: {floor_angle}. Must be "auto", "from_calib", "from_kinematics", or a numeric value in degrees.') from exc
 
     # Determine final xy_origin estimation
     if xy_origin == ['from_calib']:
@@ -1376,8 +1378,8 @@ def get_floor_params(floor_angle='auto', xy_origin=['auto'],
     else:
         try:
             xy_origin_estim = [float(v) for v in xy_origin]
-        except:
-            raise ValueError(f'Invalid xy_origin: {xy_origin}. Must be "auto", "from_calib", "from_kinematics", or a list of two numeric values in pixels.')
+        except Exception as exc:
+            raise ValueError(f'Invalid xy_origin: {xy_origin}. Must be "auto", "from_calib", "from_kinematics", or a list of two numeric values in pixels.') from exc
     
     return floor_angle_estim, xy_origin_estim, gait_direction
 
@@ -1989,7 +1991,8 @@ def process_fun(config_dict, video_file, time_range, frame_rate, output_dir):
                 if calculate_angles:
                     img = draw_angles(img, valid_X, valid_Y, valid_angles, valid_X_flipped, new_keypoints_ids, new_keypoints_names, angle_names, display_angle_values_on=display_angle_values_on, colors=colors, fontSize=fontSize, thickness=thickness, visible_sides=valid_visible_sides)
                 cv2.imshow(f'{video_file} Sports2D', img)
-                if (cv2.waitKey(1) & 0xFF) == ord('q') or (cv2.waitKey(1) & 0xFF) == 27:
+                key = cv2.waitKey(1) & 0xFF
+                if key == ord('q') or key == 27:
                     break
 
                 # # Debugging

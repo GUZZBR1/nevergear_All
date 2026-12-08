@@ -1,14 +1,15 @@
 // Known-response unit test for src/lift3d.ts (anthropometric 2D -> 3D monocular lifter).
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { buildSync } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outFile = path.join(root, 'tests/.build/lift3d.mjs');
 mkdirSync(path.dirname(outFile), { recursive: true });
-execFileSync('npx', ['esbuild', path.join(root, 'src/lift3d.ts'), '--bundle', '--format=esm', '--platform=node', `--outfile=${outFile}`]);
+// Use the esbuild JS API (as the other checks do): bin/esbuild is a native binary after install, so running it through node fails.
+buildSync({ entryPoints: [path.join(root, 'src/lift3d.ts')], bundle: true, format: 'esm', platform: 'node', outfile: outFile, logLevel: 'silent' });
 const { liftPose2Dto3D, estimatePxPerMeter } = await import(pathToFileURL(outFile).href);
 
 // Synthetic 1.75 m person at 200 px/m:

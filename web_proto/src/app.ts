@@ -202,10 +202,27 @@ function fmt(v: number | null | undefined): string {
   return v === null || v === undefined ? '–' : `${v.toFixed(1)}°`;
 }
 
+/** Escape HTML so config/angle strings (external to this app) cannot inject markup. */
+function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c] ?? c));
+}
+
+/** Replace a node's children with rows, escaping every interpolated string. */
+function setTableBody(tbody: HTMLElement, rowsHtml: string[], emptyHtml: string): void {
+  const html = rowsHtml.length ? rowsHtml.join('') : emptyHtml;
+  // A <template> parses <tr>/<td> correctly; a <div> would drop the table tags.
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  tbody.textContent = '';
+  tbody.append(template.content);
+}
+
 function updatePanel(person: PersonPose | undefined): void {
   const tbody = $('angles');
   if (!person || !rules) {
-    tbody.innerHTML = '<tr><td colspan="5" class="muted">Sem pessoa detectada</td></tr>';
+    setTableBody(tbody, [], '<tr><td colspan="5" class="muted">Sem pessoa detectada</td></tr>');
     return;
   }
   const rows: string[] = [];
@@ -214,13 +231,13 @@ function updatePanel(person: PersonPose | undefined): void {
     if (!(d in person.angles) && !(e in person.angles)) continue;
     const romText = (name: string) => {
       const r = rules!.romOf(name);
-      return r ? `${r.min.toFixed(0)}–${r.max.toFixed(0)}°` : '–';
+      return r ? `${esc(r.min.toFixed(0))}–${esc(r.max.toFixed(0))}°` : '–';
     };
     const sym = limbSymmetry(person.angles[d] ?? null, person.angles[e] ?? null);
-    rows.push(`<tr><td>${JOINT_PT[joint]}</td><td>${fmt(person.angles[d])}</td><td>${fmt(person.angles[e])}</td>` +
-      `<td>${romText(d)} / ${romText(e)}</td><td>${sym === null ? '–' : sym.toFixed(0) + '%'}</td></tr>`);
+    rows.push(`<tr><td>${esc(JOINT_PT[joint])}</td><td>${esc(fmt(person.angles[d]))}</td><td>${esc(fmt(person.angles[e]))}</td>` +
+      `<td>${romText(d)} / ${romText(e)}</td><td>${sym === null ? '–' : esc(sym.toFixed(0) + '%')}</td></tr>`);
   }
-  tbody.innerHTML = rows.join('') || '<tr><td colspan="5" class="muted">Sem ângulos</td></tr>';
+  setTableBody(tbody, rows, '<tr><td colspan="5" class="muted">Sem ângulos</td></tr>');
 }
 
 let audio: AudioContext | null = null;
@@ -346,7 +363,13 @@ async function loop(token: number): Promise<void> {
 function setRepControls(cfg: BrowserConfig): void {
   const select = $<HTMLSelectElement>('repAngle');
   const options = cfg.angle_names.filter((n) => n.includes('knee') || n.includes('elbow') || n.includes('hip') || n.includes('shoulder'));
-  select.innerHTML = options.map((n) => `<option value="${n}">${n}</option>`).join('');
+  select.textContent = '';
+  for (const n of options) {
+    const option = document.createElement('option');
+    option.value = n;
+    option.textContent = n;
+    select.append(option);
+  }
   if (options.includes('right knee')) {
     select.value = 'right knee';
   } else if (options.length > 0) {

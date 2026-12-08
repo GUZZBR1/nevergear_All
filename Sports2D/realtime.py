@@ -228,17 +228,40 @@ def _num(value, ndigits=1):
 def _points(X, Y):
     return [None if (np.isnan(x) or np.isnan(y)) else [round(float(x), 1), round(float(y), 1)] for x, y in zip(X, Y)]
 
+def _expire_smoothers(session, max_unseen_frames):
+    '''
+    Drop smoothing state for tracks unseen for at least max_unseen_frames,
+    so a returning person does not inherit a previous person's filter
+    (mirrors FrameSession handling in web_proto/src/engine.ts).
+    '''
+    if session.frames_since_last_seen is None:
+        return
+    for slot, unseen in enumerate(session.frames_since_last_seen):
+        if unseen >= max_unseen_frames:
+            session.smoothers.pop(slot, None)
+
+
 def _track(engine, keypoints, scores, session, config, timestamp):
     '''
     Associate persons with the previous frame, as process_fun does with sports2d tracking.
+    Empty frames still age the remembered tracks (and expire their smoothing
+    state), matching the browser engine; otherwise a person who left the frame
+    would keep their slot and filter forever.
     '''
-    if len(keypoints) == 0:
-        return keypoints, scores
     pose, rt = config['pose'], config.get('realtime', {})
     match_by = pose.get('match_by', 'keypoints')
     max_distance = 1 - pose.get('min_iou', 0.2) if match_by == 'bbox' else pose.get('max_distance', 250)
     max_unseen_frames = int(pose.get('max_unseen_time', 1.0) * rt.get('fps', 30))
     use_prediction = pose.get('predict_displacement', False)
+
+    if len(keypoints) == 0:
+        if session.prev_keypoints is not None:
+            # Keep an int ndarray: sort_people_sports2d compares it against max_unseen_frames.
+            if session.frames_since_last_seen is None:
+                session.frames_since_last_seen = np.zeros(len(session.prev_keypoints), dtype=int)
+            session.frames_since_last_seen = np.asarray(session.frames_since_last_seen) + 1
+            _expire_smoothers(session, max_unseen_frames)
+        return keypoints, scores
 
     if session.prev_keypoints is None:
         session.prev_keypoints = keypoints
@@ -250,6 +273,7 @@ def _track(engine, keypoints, scores, session, config, timestamp):
         session.prev_keypoints, keypoints, scores, session.frames_since_last_seen, session.pred_displacement = ret
     else:
         session.prev_keypoints, keypoints, scores, session.frames_since_last_seen = ret
+    _expire_smoothers(session, max_unseen_frames)
     return keypoints, scores
 
 def _thresholded_person(person_kpts, person_scores, pose):

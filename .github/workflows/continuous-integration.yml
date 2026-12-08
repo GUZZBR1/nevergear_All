@@ -46,7 +46,7 @@ jobs:
       - name: Install dependencies
         run: |
           uv venv
-          uv pip install flake8 pytest
+          uv pip install flake8 pytest httpx httpx2
           uv pip install -e .[web]
           npm ci --prefix web_proto
 
@@ -60,7 +60,16 @@ jobs:
           PYTHONIOENCODING: utf-8
           PYTHONUNBUFFERED: "1"
           KMP_DUPLICATE_LIB_OK: TRUE
-        run: uv run pytest -v Sports2D/Utilities/tests.py web_proto/tests/test_server_frames.py --capture=sys
+        run: uv run pytest -v Sports2D/Utilities/tests.py web_proto/tests/test_server_frames.py web_proto/tests/test_server_limits.py --capture=sys
+
+      - name: Prepare browser test assets
+        env:
+          PYTHONIOENCODING: utf-8
+          KMP_DUPLICATE_LIB_OK: TRUE
+        run: uv run python web_proto/export_fixtures.py
+
+      - name: Test browser code (parity)
+        run: npm test --prefix web_proto
 
       - name: Check browser code
         run: |

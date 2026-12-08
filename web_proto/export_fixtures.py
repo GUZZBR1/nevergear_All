@@ -208,11 +208,46 @@ def export_oneeuro():
     (FIXTURES / 'oneeuro.json').write_text(json.dumps(payload), encoding='utf-8')
 
 
+def ensure_models():
+    '''
+    Copy the ONNX models from the rtmlib cache into browser/models/ if missing.
+
+    The models are downloaded by rtmlib on first Python run (cache in
+    ~/.cache/rtmlib/hub/checkpoints/). Copying them here keeps the manual
+    `cp` step (and CI) from being a separate, easy-to-forget action.
+    '''
+    import shutil
+    models_dir = BROWSER_DATA.parent / 'models'
+    models_dir.mkdir(parents=True, exist_ok=True)
+    cache_dirs = [Path.home() / '.cache' / 'rtmlib' / 'hub' / 'checkpoints']
+    wanted = {
+        'yolox_tiny.onnx': 'yolox_tiny_*.onnx',
+        'rtmpose_s_halpe26.onnx': 'rtmpose-s_simcc-body7_pt-body7-halpe26_*.onnx',
+    }
+    for dest_name, pattern in wanted.items():
+        dest = models_dir / dest_name
+        if dest.is_file():
+            continue
+        src = next((p for d in cache_dirs for p in sorted(d.glob(pattern))), None)
+        if src is None:
+            raise FileNotFoundError(
+                f'{dest_name} not found in {models_dir} nor in the rtmlib cache '
+                f'({cache_dirs[0]}). Run the Python pipeline once to download the '
+                'models, then re-run export_fixtures.py.')
+        shutil.copy2(src, dest)
+        print(f'copied model: {src} -> {dest}')
+
+
 def main():
     BROWSER_DATA.mkdir(parents=True, exist_ok=True)
     FIXTURES.mkdir(parents=True, exist_ok=True)
     config = default_config()
-    engine = get_engine(config)
+    # The browser runs onnxruntime. Pose2Sim's 'auto' backend picks OpenVINO on CPU, whose numerics depend on the
+    # runner CPU and made the reference drift between CI runs. Pin the reference to the same runtime family.
+    config['pose']['backend'] = 'onnxruntime'
+    config['pose']['device'] = 'cpu'
+    engine = get_engine(config)  # downloads the models into the rtmlib cache on first run
+    ensure_models()
     export_config(config, engine)
     export_sequence(config, engine)
     export_angles_on_rounded()
