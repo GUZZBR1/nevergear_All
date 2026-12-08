@@ -12,6 +12,7 @@ import {
   AngleDict, OneEuroArray, PersonArrays, SortOptions, addShoulderNeckHipCoords, computeAnglesForPerson,
   sortPeopleSports2d, thresholdPerson,
 } from './poseMath';
+import type { MuscleDynamicsRealtime } from './mujocoDynamics';
 
 export const CONTRACT_VERSION = 1;
 export const SHOULDER_NECK_HIP = ['RShoulder', 'LShoulder', 'Hip', 'Neck'];
@@ -59,6 +60,10 @@ export interface BrowserConfig {
  */
 export interface PersonPose {
   keypoints: Array<[number, number] | null>;
+  /** Optional 3D keypoints (meters, Y-up) from a causal 2D->3D ONNX lifter (e.g. MotionAGFormer-XS). */
+  keypoints_3d?: Array<[number, number, number] | null>;
+  /** MuJoCo force-law diagnostics. Point estimates stay unavailable until identified and independently validated. */
+  muscle_dynamics?: MuscleDynamicsRealtime;
   scores: Array<number | null>;
   angles: Record<string, number | null>;
   visible_side: string;
@@ -181,6 +186,36 @@ export class PoseEngine {
       edges: this.edges,
       angle_names: this.cfg.angle_names,
     };
+  }
+
+  /** Compute 2D angles from externally supplied Sports2D keypoints (e.g. InstantHMR's 22 landmarks). */
+  anglesFromKeypoints(
+    keypoints: Array<[number, number] | null>,
+    side = this.opts.fixedSide ?? this.opts.visibleSide[0] ?? 'auto',
+  ): { angles: Record<string, number | null>; visibleSide: string } {
+    const pointCount = Math.max(0, ...this.namedIds) + 1;
+    const X = new Array<number>(pointCount).fill(NaN);
+    const Y = new Array<number>(pointCount).fill(NaN);
+    this.namedIds.forEach((rawIndex, outputIndex) => {
+      const point = keypoints[outputIndex];
+      if (point) { X[rawIndex] = point[0]; Y[rawIndex] = point[1]; }
+    });
+    let person: PersonArrays = { X, Y, S: new Array<number>(pointCount).fill(NaN) };
+    const names = this.namedNames.slice();
+    const ids = this.namedIds.slice();
+    for (const name of SHOULDER_NECK_HIP) {
+      if (names.includes(name)) continue;
+      person = addShoulderNeckHipCoords(name, person, ids, names);
+      names.push(name);
+      ids.push(person.X.length - 1);
+    }
+    const result = computeAnglesForPerson(
+      person.X, person.Y, side, this.cfg.skeleton.has_toe_heel, ids, names,
+      this.cfg.angle_names, this.cfg.angle_dict, this.lrIdx,
+    );
+    const angles: Record<string, number | null> = {};
+    this.cfg.angle_names.forEach((name, index) => { angles[name] = num(result.angles[index], 1); });
+    return { angles, visibleSide: result.visibleSideFrame };
   }
 
   /** Tracker output after rtmlib pose estimation, then rtmlib-style NMS over persons. */

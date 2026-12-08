@@ -20,7 +20,7 @@ const poseSession = await ort.InferenceSession.create(path.join(root, 'browser/m
 const engine = new eng.PoseEngine(cfg, { rt, detectorSession, poseSession });
 const session = new eng.FrameSession();
 
-const stats = { personsMismatch: 0, kptMax: 0, kptNullMismatch: 0, scoreMax: 0, angleMax: 0, angleNullMismatch: 0, sideMismatch: 0, nCmpAngles: 0 };
+const stats = { personsMismatch: 0, kptMax: 0, kptNullMismatch: 0, scoreMax: 0, angleMax: 0, externalAngleMax: 0, angleNullMismatch: 0, sideMismatch: 0, nCmpAngles: 0 };
 const perFrame = [];
 for (let f = 0; f < seq.n_frames; f++) {
   const img = { data: new Uint8Array(frames.buffer, frames.byteOffset + f * fb, fb), width: seq.width, height: seq.height };
@@ -32,6 +32,14 @@ for (let f = 0; f < seq.n_frames; f++) {
     const rp = ref.persons[p];
     if (!rp) return;
     if (gp.visible_side !== rp.visible_side) stats.sideMismatch++;
+    const externalAngles = engine.anglesFromKeypoints(gp.keypoints, gp.visible_side).angles;
+    for (const [name, refAngle] of Object.entries(gp.angles)) {
+      const computed = externalAngles[name];
+      if (refAngle !== null && computed !== null && computed !== undefined) {
+        const d = Math.abs(computed - refAngle);
+        stats.externalAngleMax = Math.max(stats.externalAngleMax, d);
+      }
+    }
     gp.keypoints.forEach((k, i) => {
       const r = rp.keypoints[i];
       if ((k === null) !== (r === null)) { stats.kptNullMismatch++; return; }
@@ -47,8 +55,8 @@ for (let f = 0; f < seq.n_frames; f++) {
   perFrame.push(`f${f}: kpt ${fk.toFixed(2)}px angle ${fa.toFixed(2)}deg`);
 }
 console.log(perFrame.join(' | '));
-console.log({ ...stats, kptMax: +stats.kptMax.toFixed(3), scoreMax: +stats.scoreMax.toFixed(4), angleMax: +stats.angleMax.toFixed(3) });
+console.log({ ...stats, kptMax: +stats.kptMax.toFixed(3), scoreMax: +stats.scoreMax.toFixed(4), angleMax: +stats.angleMax.toFixed(3), externalAngleMax: +stats.externalAngleMax.toFixed(3) });
 const ok = stats.personsMismatch === 0 && stats.kptNullMismatch === 0 && stats.angleNullMismatch === 0 && stats.sideMismatch === 0
-  && stats.kptMax <= 1.0 && stats.scoreMax <= 0.1 && stats.angleMax <= 5.0;
+  && stats.kptMax <= 1.0 && stats.scoreMax <= 0.1 && stats.angleMax <= 5.0 && stats.externalAngleMax <= 1.5;
 console.log(ok ? 'PASS pipeline contract' : 'FAIL pipeline contract');
 process.exitCode = ok ? 0 : 1;

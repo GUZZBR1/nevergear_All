@@ -9,7 +9,15 @@ import { ImageBgr } from './rtmlib';
 import { MotionRules, RuleEvent, limbSymmetry } from './rules';
 import { PoseProvider } from './provider';
 import { WorkerPoseProvider } from './workerClient';
-import type { BodyRegion, MuscleDynamicsPayload, MyoSuiteViewer } from './avatar';
+import type { BodyRegion, MyoSuiteViewer } from './avatar';
+import { liftPose2Dto3D } from './lift3d';
+import { solveKinematics3D } from './kinematics3d';
+import { hasValidatedMuscleEstimates, isMuscleDynamicsPayload } from './muscleData';
+import type { MuscleDynamicsPayload } from './muscleData';
+
+declare global {
+  interface Window { __nevergearProfile?: Array<Record<string, number>> }
+}
 
 const JOINT_PT: Record<string, string> = {
   ankle: 'Tornozelo', knee: 'Joelho', hip: 'Quadril', shoulder: 'Ombro', elbow: 'Cotovelo', wrist: 'Punho',
@@ -68,9 +76,12 @@ let flashTimer = 0;
 let fixedSide: string | null = null;
 let fpsCount = 0, fpsSince = performance.now(), fps = 0;
 let msSum = 0, msCount = 0;
+const collectFrameProfile = new URLSearchParams(location.search).has('profile');
+if (collectFrameProfile) window.__nevergearProfile = [];
 let lastBackend = '';
 let avatar: MyoSuiteViewer | null = null;
 let avatarLoading = false;
+let prevZ3D: Array<number | null> | undefined;
 let heatmapTimer: number | null = null;
 let recordingDynamics = false;
 let recordedSteps: Array<{ result: { contract: number; persons: PersonPose[] } }> = [];
@@ -295,6 +306,7 @@ async function loop(token: number): Promise<void> {
   if (!running || token !== loopToken || !provider || !rules) return;
   try {
     if (video.readyState >= 2) {
+      const frameStarted = performance.now();
       // Preserve source camera aspect ratio via center-crop so 16:9 streams are not stretched into 4:3
       const vw = video.videoWidth || captureW;
       const vh = video.videoHeight || captureH;
@@ -308,11 +320,26 @@ async function loop(token: number): Promise<void> {
         sh = Math.round(vw / targetAspect);
         sy = Math.round((vh - sh) / 2);
       }
+      const tCanvas = performance.now();
       cctx.drawImage(video, sx, sy, sw, sh, 0, 0, captureW, captureH);
+      const tPixels = performance.now();
       const rgba = cctx.getImageData(0, 0, captureW, captureH).data;
+      const tConvert = performance.now();
       const img: ImageBgr = { data: rgbaToBgr(rgba, captureW, captureH), width: captureW, height: captureH };
+      const tWorker = performance.now();
       const epoch = sessionEpoch;
       const out = await provider.process(img, performance.now() / 1000);
+      const tResult = performance.now();
+      if (collectFrameProfile) {
+        window.__nevergearProfile?.push({
+          canvas_ms: tPixels - tCanvas,
+          pixel_readback_ms: tConvert - tPixels,
+          rgba_to_bgr_ms: tWorker - tConvert,
+          worker_roundtrip_ms: tResult - tWorker,
+          model_pipeline_ms: out.processing_ms,
+          frame_total_ms: tResult - frameStarted,
+        });
+      }
       if (!running || token !== loopToken) return;
       // reset, side change, stop or start during the await: this frame is stale, drop it, keep the loop
       if (epoch === sessionEpoch) {
@@ -321,10 +348,23 @@ async function loop(token: number): Promise<void> {
         updatePanel(person);
         if (person) {
           handleEvents(rules.update(person.angles));
-          avatar?.updateFromAngles(person.angles);
+          const heightMeters = Number($<HTMLInputElement>('subjectHeight')?.value ?? 1.75);
+          const pts3d = person.keypoints_3d ?? liftPose2Dto3D(person.keypoints, heightMeters, prevZ3D);
+          prevZ3D = pts3d.map((p) => (p ? p[2] : null));
+          const kin3d = solveKinematics3D(pts3d, { scores: person.scores, provenance: 'estimated' });
+          if (Object.keys(kin3d.joints).length > 0) {
+            avatar?.updateFromKinematics3D(kin3d);
+          } else {
+            avatar?.updateFromAngles(person.angles);
+          }
+          if (person.muscle_dynamics) {
+            $('avatar-status').textContent = `Estimativas musculares indisponíveis: ${person.muscle_dynamics.estimability.reasons[0]}`;
+          }
           if (recordingDynamics) recordedSteps.push({ result: { contract: 1, persons: [person] } });
         } else {
+          prevZ3D = undefined;
           avatar?.resetPose();
+          avatar?.applyMuscleHeatmap({});
         }
 
         // real inference rate: completed frames per second, and the mean time per frame
@@ -399,7 +439,12 @@ function getProvider(cfg: BrowserConfig): Promise<PoseProvider> {
   if (!providerReady) {
     // a crashed worker drops the cached promise, so the next start creates a new worker
     providerReady = WorkerPoseProvider.create(cfg, () => { providerReady = null; })
-      .then(({ provider: p, backend }) => { lastBackend = backend; return p; })
+      .then(({ provider: p, backend }) => {
+        const heightMeters = Number($<HTMLInputElement>('subjectHeight')?.value ?? 1.75);
+        p.calibrate(Number.isFinite(heightMeters) ? heightMeters : 1.75);
+        lastBackend = backend;
+        return p;
+      })
       .catch((err: unknown) => { providerReady = null; throw err; });
   }
   return providerReady;
@@ -520,17 +565,17 @@ $('recordDynamics').addEventListener('click', async () => {
   if (!recordingDynamics) {
     recordedSteps = [];
     recordingDynamics = true;
-    btn.textContent = 'Parar & Calcular MuJoCo';
-    $('avatar-status').textContent = 'Gravando movimento para análise muscular (MuJoCo)...';
+    btn.textContent = 'Parar gravação';
+    $('avatar-status').textContent = 'Gravando trajetória para diagnóstico biomecânico...';
     return;
   }
   recordingDynamics = false;
-  btn.textContent = 'Gravar & Analisar (MuJoCo)';
+  btn.textContent = 'Gravar (análise)';
   if (!recordedSteps.length) {
     $('avatar-status').textContent = 'Nenhum quadro gravado. Inicie a câmera antes de gravar.';
     return;
   }
-  $('avatar-status').textContent = `Calculando dinâmica muscular (${recordedSteps.length} quadros)...`;
+  $('avatar-status').textContent = `Calculando diagnóstico dinâmico (${recordedSteps.length} quadros)...`;
   try {
     const res = await fetch('/api/dynamics', {
       method: 'POST',
@@ -539,7 +584,12 @@ $('recordDynamics').addEventListener('click', async () => {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    playHeatmap(data as MuscleDynamicsPayload);
+    if (!isMuscleDynamicsPayload(data)) {
+      avatar?.clearMuscleHeatmap();
+      $('avatar-status').textContent = 'Análise sem contrato de identificabilidade; nenhuma ativação ou força será exibida.';
+      return;
+    }
+    playHeatmap(data);
   } catch (err: unknown) {
     $('avatar-status').textContent = `Erro na análise MuJoCo: ${(err as Error).message}`;
   }
@@ -596,18 +646,27 @@ async function loadAvatar(): Promise<void> {
   }
 }
 $('loadAvatar').addEventListener('click', () => { void loadAvatar(); });
+const sendCalibration = () => {
+  const hEl = $<HTMLInputElement>('subjectHeight');
+  const h = Number(hEl?.value ?? 1.75);
+  try {
+    localStorage.setItem('nevergear.heightM', String(h));
+  } catch { /* ignore storage errors */ }
+  if (provider && 'calibrate' in provider && typeof (provider as { calibrate?: (h: number) => void }).calibrate === 'function') {
+    (provider as { calibrate: (h: number) => void }).calibrate(h);
+  }
+};
+try {
+  const savedH = localStorage.getItem('nevergear.heightM');
+  if (savedH && $('subjectHeight')) $<HTMLInputElement>('subjectHeight').value = savedH;
+} catch { /* ignore storage errors */ }
+$('subjectHeight')?.addEventListener('change', sendCalibration);
+
 // Auto-load the 3D avatar when the optional MyoSuite GLB is present on the server (no 404 in console when absent).
 fetch('/api/myosuite/available')
   .then((r) => (r.ok ? r.json() : null))
   .then((d: { available?: boolean } | null) => { if (d?.available) void loadAvatar(); })
   .catch(() => undefined);
-
-function isMuscleDynamicsPayload(v: unknown): v is MuscleDynamicsPayload {
-  const p = v as MuscleDynamicsPayload | null;
-  return typeof p === 'object' && p !== null && Array.isArray(p.frames) && p.frames.length > 0 &&
-    p.frames.every((f) => typeof f === 'object' && f !== null && typeof f.time === 'number' &&
-      typeof f.activations === 'object' && f.activations !== null);
-}
 
 function stopHeatmap(): void {
   if (heatmapTimer === null) return;
@@ -622,12 +681,21 @@ function playHeatmap(payload: MuscleDynamicsPayload): void {
     return;
   }
   stopHeatmap();
+  avatar.clearMuscleHeatmap();
+  if (!hasValidatedMuscleEstimates(payload)) {
+    const reasons = payload.estimability.reasons.join(' ') ||
+      'A origem não informa identificabilidade e validação independente das ativações.';
+    statusEl.textContent = `Mapa muscular indisponível: ${reasons}`;
+    return;
+  }
   let idx = 0;
   const apply = () => {
     const f = payload.frames[idx % payload.frames.length];
-    const colored = avatar?.applyMuscleHeatmap(f.activations, f.joint_loads_N) ?? 0;
-    const peakLoad = f.joint_loads_N
-      ? Object.entries(f.joint_loads_N).sort((a, b) => b[1] - a[1])[0]
+    const estimates = f.estimates;
+    if (!estimates) return;
+    const colored = avatar?.applyMuscleHeatmap(estimates.activations, estimates.joint_loads_N) ?? 0;
+    const peakLoad = estimates.joint_loads_N
+      ? Object.entries(estimates.joint_loads_N).sort((a, b) => b[1] - a[1])[0]
       : null;
     statusEl.textContent = `Mapa de calor (${payload.model}) · t=${f.time.toFixed(2)}s · ` +
       `${colored} músculos ativos` + (peakLoad ? ` · carga pico ${peakLoad[0]}: ${peakLoad[1].toFixed(0)} N` : '');
@@ -643,24 +711,11 @@ $('heatmapFile').addEventListener('change', async () => {
   try {
     const payload: unknown = JSON.parse(await file.text());
     if (!isMuscleDynamicsPayload(payload)) {
-      $('avatar-status').textContent = 'JSON inválido: esperado um objeto com "frames" (cada um com "time" e "activations").';
+      $('avatar-status').textContent = 'JSON inválido: esperado o contrato de dinâmica muscular com estimabilidade e diagnósticos.';
       return;
     }
     playHeatmap(payload);
   } catch (err: unknown) {
     $('avatar-status').textContent = `Não foi possível ler o JSON: ${(err as Error).message}`;
-  }
-});
-
-$('playSampleHeatmap').addEventListener('click', async () => {
-  const statusEl = $('avatar-status');
-  try {
-    const res = await fetch('./models/myosuite/sample_heatmap.json');
-    if (!res.ok) { statusEl.textContent = 'sample_heatmap.json não encontrado (rode scripts/mujoco-muscle-dynamics.py).'; return; }
-    const payload: unknown = await res.json();
-    if (!isMuscleDynamicsPayload(payload)) { statusEl.textContent = 'sample_heatmap.json com formato inesperado.'; return; }
-    playHeatmap(payload);
-  } catch (err: unknown) {
-    statusEl.textContent = `Erro ao carregar o mapa de calor de exemplo: ${(err as Error).message}`;
   }
 });

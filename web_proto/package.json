@@ -6,14 +6,15 @@
   "scripts": {
     "models:myosuite": "node scripts/fetch-myosuite.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "esbuild src/app.ts src/worker.ts --bundle --splitting --format=esm --target=es2020 --outdir=browser --sourcemap && node scripts/copy-ort.mjs",
-    "test": "node tests/check-oneeuro.mjs && node tests/check-rules.mjs && node tests/check-angles.mjs && node tests/check-detector-pose.mjs && node tests/check-pipeline.mjs && node tests/check-tracking.mjs && node tests/check-empty-frames.mjs && node tests/check-fixed-side.mjs && node tests/check-crop.mjs && node tests/check-avatar.mjs && node tests/check-lift3d.mjs",
+    "build": "esbuild src/app.ts src/worker.ts --bundle --splitting --format=esm --target=es2020 --external:module --external:fs --external:path --external:url --outdir=browser --sourcemap && node scripts/copy-ort.mjs",
+    "test": "node tests/check-oneeuro.mjs && node tests/check-rules.mjs && node tests/check-angles.mjs && node tests/check-detector-pose.mjs && node tests/check-pipeline.mjs && node tests/check-tracking.mjs && node tests/check-empty-frames.mjs && node tests/check-fixed-side.mjs && node tests/check-crop.mjs && node tests/check-avatar.mjs && node tests/check-lift3d.mjs && node tests/check-kinematics3d.mjs && node tests/check-lifter-onnx.mjs && node tests/check-muscle-data.mjs && node tests/check-mujoco-inverse.mjs && node tests/check-mujoco-wasm.mjs",
     "e2e": "node tests/e2e-browser.mjs",
     "bench": "node tests/bench-browser.mjs",
     "bench:mediapipe": "node scripts/copy-mediapipe.mjs && node tests/bench-mediapipe.mjs"
   },
   "license": "BSD-3-Clause",
   "dependencies": {
+    "@mujoco/mujoco": "^4.1.0",
     "esbuild": "^0.28.2",
     "onnxruntime-node": "^1.31.1",
     "onnxruntime-web": "^1.31.1",

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { Kinematics3DResult } from './kinematics3d';
 
 const DEG = Math.PI / 180;
 
@@ -152,18 +153,6 @@ export interface AnatomyPick {
   jointLoadN?: number;
 }
 
-export interface MuscleDynamicsFrame {
-  time: number;
-  activations: Record<string, number>;
-  joint_loads_N?: Record<string, number>;
-}
-
-export interface MuscleDynamicsPayload {
-  model: string;
-  fps: number;
-  frames: MuscleDynamicsFrame[];
-}
-
 export class MyoSuiteViewer {
   private renderer: THREE.WebGLRenderer | null = null;
   /** False when WebGL is unavailable: load() then refuses to download the GLB files. */
@@ -174,7 +163,9 @@ export class MyoSuiteViewer {
   private joints = new Map<string, THREE.Object3D>();
   private restQuats = new Map<string, THREE.Quaternion>();
   private muscleMeshes = new Map<string, THREE.Mesh>();
+  private originalMuscleMaterials = new Map<string, THREE.Material | THREE.Material[]>();
   private meshActivations = new Map<string, number>();
+  private exactAnatomyMap: Record<string, string[]> | null = null;
   private lastJointLoads: Record<string, number> = {};
   private regionFilter: BodyRegion = 'all';
   private showMusclesFlag = true;
@@ -202,7 +193,7 @@ export class MyoSuiteViewer {
     try {
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       container.innerHTML = '';
       container.appendChild(this.renderer.domElement);
       this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -242,6 +233,7 @@ export class MyoSuiteViewer {
         } else {
           const origName = typeof mesh.userData?.name === 'string' && mesh.userData.name ? mesh.userData.name : mesh.name;
           this.muscleMeshes.set(origName, mesh);
+          this.originalMuscleMaterials.set(origName, mesh.material);
         }
       }
     });
@@ -262,6 +254,17 @@ export class MyoSuiteViewer {
       });
     } catch {
       // Optional bones GLB if not yet exported
+    }
+
+    try {
+      const mapUrl = bodyUrl.replace(/[^/]+$/, 'anatomy_map.json');
+      const res = await fetch(mapUrl);
+      if (res.ok) {
+        const data = (await res.json()) as { actuator_to_meshes?: Record<string, string[]> };
+        if (data.actuator_to_meshes) this.exactAnatomyMap = data.actuator_to_meshes;
+      }
+    } catch {
+      // Optional exact anatomy map; falls back to matchMuscleMeshes
     }
 
     this.ready = true;
@@ -332,9 +335,10 @@ export class MyoSuiteViewer {
     }
   }
 
-  /** Return every joint to its rest pose (used when no person is in frame). */
+  /** Return every joint and root orientation to neutral rest pose (used when no person is in frame). */
   resetPose(): void {
     if (!this.ready) return;
+    this.rootGroup.quaternion.identity();
     for (const [jointName, joint] of this.joints) {
       const rest = this.restQuats.get(jointName);
       if (rest) joint.quaternion.copy(rest);
@@ -356,8 +360,42 @@ export class MyoSuiteViewer {
     }
   }
 
+  /** Apply full 3D ISB quaternions from solveKinematics3D directly to MyoFullBody joints.
+   * Joints absent from kin.joints (out-of-frame or occluded) are returned to neutral rest pose
+   * so unmeasured limbs never hold stale or invented bends. */
+  updateFromKinematics3D(kin: Kinematics3DResult): void {
+    if (!this.ready) return;
+    const dq = new THREE.Quaternion();
+    // Apply global body orientation (front, profile, back, 360-deg spin) to rootGroup via pelvis axial/pitch/roll
+    const pelvis = kin.joints.pelvis;
+    if (pelvis && pelvis.observability.axial !== 'indeterminate') {
+      const yaw = (pelvis.anglesDeg.axial * Math.PI) / 180;
+      this.rootGroup.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    } else {
+      this.rootGroup.quaternion.identity();
+    }
+    const controlled = [
+      'torso', 'head', 'femur_r', 'femur_l', 'tibia_r', 'tibia_l',
+      'talus_r', 'talus_l', 'humerus_r', 'humerus_l', 'ulna_r', 'ulna_l',
+    ];
+    for (const jointName of controlled) {
+      const joint = this.joints.get(jointName);
+      const rest = this.restQuats.get(jointName);
+      if (!joint || !rest) continue;
+      const data = kin.joints[jointName];
+      if (!data) {
+        joint.quaternion.copy(rest);
+        continue;
+      }
+      const [qx, qy, qz, qw] = data.quaternion;
+      dq.set(qx, qy, qz, qw);
+      joint.quaternion.copy(rest).multiply(dq);
+    }
+  }
+
   /** Stops the render loop and frees GPU resources (geometries, materials, controls, renderer). */
   dispose(): void {
+    this.clearMuscleHeatmap();
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -385,7 +423,8 @@ export class MyoSuiteViewer {
     const meshScores = new Map<string, number>();
 
     for (const [actName, val] of Object.entries(activations)) {
-      const direct = this.muscleMeshes.has(actName) ? [actName] : matchMuscleMeshes(actName, allMeshNames);
+      const direct = this.exactAnatomyMap?.[actName]
+        ?? (this.muscleMeshes.has(actName) ? [actName] : matchMuscleMeshes(actName, allMeshNames));
       for (const mName of direct) {
         const prev = meshScores.get(mName) ?? 0;
         if (val > prev) meshScores.set(mName, val);
@@ -395,6 +434,10 @@ export class MyoSuiteViewer {
     let colored = 0;
     for (const [mName, mesh] of this.muscleMeshes.entries()) {
       const score = meshScores.get(mName) ?? 0;
+      const prev = this.meshActivations.get(mName) ?? -1;
+      if (score > 0) colored += 1;
+      // Dirty-flag: skip GPU material update if activation changed by < 1.5%
+      if (Math.abs(score - prev) < 0.015) continue;
       this.meshActivations.set(mName, score);
       const [r, g, b] = activationToColor(score);
       if (!mesh.userData._heatmapMat) {
@@ -404,8 +447,19 @@ export class MyoSuiteViewer {
       }
       const mat = mesh.userData._heatmapMat as THREE.MeshStandardMaterial;
       mat.color.setRGB(r, g, b);
-      if (score > 0) colored += 1;
     }
     return colored;
+  }
+
+  clearMuscleHeatmap(): void {
+    this.meshActivations.clear();
+    this.lastJointLoads = {};
+    for (const [name, mesh] of this.muscleMeshes) {
+      const heatmapMaterial = mesh.userData._heatmapMat as THREE.Material | undefined;
+      heatmapMaterial?.dispose();
+      delete mesh.userData._heatmapMat;
+      const original = this.originalMuscleMaterials.get(name);
+      if (original) mesh.material = original;
+    }
   }
 }

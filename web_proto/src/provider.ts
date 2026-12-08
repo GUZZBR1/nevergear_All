@@ -23,6 +23,7 @@ export type WorkerRequest =
   | { type: 'init'; cfg: BrowserConfig; options: Partial<EngineOptions> }
   | { type: 'frame'; id: number; data: ArrayBuffer; width: number; height: number; timestamp: number }
   | { type: 'configure'; options: Partial<EngineOptions> }
+  | { type: 'calibrate'; heightMeters?: number }
   | { type: 'reset' };
 
 /** worker.ts -> UI thread */
