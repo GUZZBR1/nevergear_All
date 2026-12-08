@@ -63,6 +63,7 @@ def test_workflow():
     video_dir = Path(__file__).resolve().parent.parent / 'Demo'
     config_dict = {
       'base': {
+        'video_dir': str(video_dir),  # explicit: do not rely on DEFAULT_CONFIG state from the previous call
         'nb_persons_to_detect': 1,
         'person_ordering_method': 'greatest_displacement',
         "show_realtime_results":False

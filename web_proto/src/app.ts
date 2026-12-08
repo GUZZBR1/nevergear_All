@@ -212,10 +212,11 @@ function esc(s: string): string {
 /** Replace a node's children with rows, escaping every interpolated string. */
 function setTableBody(tbody: HTMLElement, rowsHtml: string[], emptyHtml: string): void {
   const html = rowsHtml.length ? rowsHtml.join('') : emptyHtml;
-  const wrapper = document.createElement('div');
-  wrapper.innerHTML = html;
+  // A <template> parses <tr>/<td> correctly; a <div> would drop the table tags.
+  const template = document.createElement('template');
+  template.innerHTML = html;
   tbody.textContent = '';
-  tbody.append(...wrapper.childNodes);
+  tbody.append(template.content);
 }
 
 function updatePanel(person: PersonPose | undefined): void {

@@ -256,9 +256,10 @@ def _track(engine, keypoints, scores, session, config, timestamp):
 
     if len(keypoints) == 0:
         if session.prev_keypoints is not None:
+            # Keep an int ndarray: sort_people_sports2d compares it against max_unseen_frames.
             if session.frames_since_last_seen is None:
-                session.frames_since_last_seen = [0] * len(session.prev_keypoints)
-            session.frames_since_last_seen = [n + 1 for n in session.frames_since_last_seen]
+                session.frames_since_last_seen = np.zeros(len(session.prev_keypoints), dtype=int)
+            session.frames_since_last_seen = np.asarray(session.frames_since_last_seen) + 1
             _expire_smoothers(session, max_unseen_frames)
         return keypoints, scores
 

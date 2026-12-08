@@ -89,12 +89,14 @@ def decode_frame(data):
     """Decode a bounded image payload; return None for invalid or oversized frames."""
     if not data or len(data) > MAX_FRAME_BYTES:
         return None
-    # JPEG (the /ws protocol): reject oversized images from the header,
-    # before allocating the decoded bitmap.
-    if len(data) >= 2 and data[0] == 0xFF and data[1] == 0xD8:
-        dims = _jpeg_dimensions(data)
-        if dims is None or dims[0] * dims[1] > MAX_FRAME_PIXELS:
-            return None
+    # The /ws protocol is JPEG only (web_proto/index.html). Refuse anything else
+    # before OpenCV decodes it, and check the size from the JPEG header so an
+    # oversized image is rejected before the bitmap is allocated.
+    if len(data) < 2 or data[0] != 0xFF or data[1] != 0xD8:
+        return None
+    dims = _jpeg_dimensions(data)
+    if dims is None or dims[0] * dims[1] > MAX_FRAME_PIXELS:
+        return None
     frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
     if frame is None or frame.shape[0] * frame.shape[1] > MAX_FRAME_PIXELS:
         return None
@@ -158,9 +160,16 @@ async def post_dynamics(request: Request):
     content_length = request.headers.get('content-length')
     if content_length is not None and content_length.isdigit() and int(content_length) > MAX_DYNAMICS_BYTES:
         return JSONResponse({'error': 'request body too large'}, status_code=413)
+    # Count bytes while streaming: Content-Length can be absent (chunked bodies),
+    # and request.json() would read the whole body before any limit applies.
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > MAX_DYNAMICS_BYTES:
+            return JSONResponse({'error': 'request body too large'}, status_code=413)
     try:
-        body = await request.json()
-    except Exception:
+        body = json.loads(raw)
+    except ValueError:
         return JSONResponse({'error': 'request body must be valid JSON'}, status_code=400)
     if not isinstance(body, dict) or not isinstance(body.get('steps'), list) or not body['steps']:
         return JSONResponse({'error': 'steps must be a non-empty list'}, status_code=400)
