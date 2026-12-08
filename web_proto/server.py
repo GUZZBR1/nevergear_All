@@ -18,6 +18,7 @@
 import asyncio
 import json
 import logging
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -135,6 +136,7 @@ def index():
 
 _SOLVE_DYNAMICS = None
 DYNAMICS_EXECUTOR = ThreadPoolExecutor(max_workers=1)
+_DYNAMICS_BUSY = threading.Lock()
 
 
 def _get_dynamics_solver():
@@ -184,11 +186,25 @@ async def post_dynamics(request: Request):
         solver = _get_dynamics_solver()
     except ModuleNotFoundError as exc:
         return JSONResponse({'error': f'MuJoCo/myo_sim not installed: {exc.name}'}, status_code=501)
+    # One solver at a time. The worker thread releases the lock when the solver really
+    # finishes, so a request that hit the timeout keeps it until the CPU work ends.
+    if not _DYNAMICS_BUSY.acquire(blocking=False):
+        return JSONResponse({'error': 'dynamics solver is busy, retry later'}, status_code=503)
+
+    def run():
+        try:
+            return solver(body)
+        finally:
+            _DYNAMICS_BUSY.release()
+
     loop = asyncio.get_running_loop()
     try:
-        payload = await asyncio.wait_for(
-            loop.run_in_executor(DYNAMICS_EXECUTOR, lambda: solver(body)),
-            timeout=DYNAMICS_TIMEOUT_S)
+        future = loop.run_in_executor(DYNAMICS_EXECUTOR, run)
+    except BaseException:
+        _DYNAMICS_BUSY.release()
+        raise
+    try:
+        payload = await asyncio.wait_for(future, timeout=DYNAMICS_TIMEOUT_S)
     except asyncio.TimeoutError:
         return JSONResponse({'error': 'dynamics computation timed out'}, status_code=504)
     except ValueError as exc:

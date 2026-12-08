@@ -123,14 +123,19 @@ def test_workflow():
     subprocess.run(demo_cmd4, check=True, capture_output=True, text=True, encoding='utf-8', errors='replace')
     
     # From config file
-    config_path = Path(__file__).resolve().parent.parent / 'Demo' / 'Config_demo.toml'
-    config_dict = rtoml.load(config_path)
+    # Work on a temporary copy: the tracked Demo/Config_demo.toml must not be rewritten
+    # with machine-specific paths on every test run.
+    import tempfile
+    demo_config = Path(__file__).resolve().parent.parent / 'Demo' / 'Config_demo.toml'
+    config_dict = rtoml.load(demo_config)
     video_dir = Path(__file__).resolve().parent.parent / 'Demo'
     config_dict.get("base").update({"video_dir": str(video_dir)})
     config_dict.get("base").update({"person_ordering_method": "highest_likelihood"})
-    with open(config_path, 'w') as f: rtoml.dump(config_dict, f)
-    demo_cmd5 = ["sports2d", "--config", str(config_path), "--show_realtime_results", "False", "--show_graphs", "False", "--save_graphs", "False",]
-    subprocess.run(demo_cmd5, check=True, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    with tempfile.TemporaryDirectory() as tmp:
+        config_path = Path(tmp) / 'Config_demo.toml'
+        with open(config_path, 'w') as f: rtoml.dump(config_dict, f)
+        demo_cmd5 = ["sports2d", "--config", str(config_path), "--show_realtime_results", "False", "--show_graphs", "False", "--save_graphs", "False",]
+        subprocess.run(demo_cmd5, check=True, capture_output=True, text=True, encoding='utf-8', errors='replace')
 
 
 if __name__ == "__main__":

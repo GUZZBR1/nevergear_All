@@ -2,13 +2,16 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outFile = path.join(root, 'tests/.build/lift3d.mjs');
 mkdirSync(path.dirname(outFile), { recursive: true });
-execFileSync('npx', ['esbuild', path.join(root, 'src/lift3d.ts'), '--bundle', '--format=esm', '--platform=node', `--outfile=${outFile}`]);
+// Run esbuild's Node launcher directly: 'npx' is npx.cmd on Windows and spawnSync cannot find it without a shell.
+const require = createRequire(import.meta.url);
+execFileSync(process.execPath, [require.resolve('esbuild/bin/esbuild'), path.join(root, 'src/lift3d.ts'), '--bundle', '--format=esm', '--platform=node', `--outfile=${outFile}`]);
 const { liftPose2Dto3D, estimatePxPerMeter } = await import(pathToFileURL(outFile).href);
 
 // Synthetic 1.75 m person at 200 px/m:

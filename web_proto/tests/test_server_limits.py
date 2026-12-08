@@ -30,6 +30,24 @@ def test_chunked_body_over_limit_is_rejected():
     assert resp.status_code == 413
 
 
+def test_busy_solver_returns_503_and_lock_is_released(monkeypatch):
+    client = TestClient(server.app)
+    monkeypatch.setattr(server, '_get_dynamics_solver', lambda: (lambda body: {'ok': True}))
+    body = {'steps': [{}]}
+
+    assert server._DYNAMICS_BUSY.acquire(blocking=False)  # simulate a solver still running
+    try:
+        assert client.post('/api/dynamics', json=body).status_code == 503
+    finally:
+        server._DYNAMICS_BUSY.release()
+
+    # Once free, the solver runs and the worker releases the lock afterwards.
+    resp = client.post('/api/dynamics', json=body)
+    assert resp.status_code == 200
+    assert server._DYNAMICS_BUSY.acquire(blocking=False)
+    server._DYNAMICS_BUSY.release()
+
+
 def test_invalid_json_is_400():
     client = TestClient(server.app)
     resp = client.post('/api/dynamics', content=b'{not json',
