@@ -237,6 +237,10 @@ def main():
     BROWSER_DATA.mkdir(parents=True, exist_ok=True)
     FIXTURES.mkdir(parents=True, exist_ok=True)
     config = default_config()
+    # The browser runs onnxruntime. Pose2Sim's 'auto' backend picks OpenVINO on CPU, whose numerics depend on the
+    # runner CPU and made the reference drift between CI runs. Pin the reference to the same runtime family.
+    config['pose']['backend'] = 'onnxruntime'
+    config['pose']['device'] = 'cpu'
     engine = get_engine(config)  # downloads the models into the rtmlib cache on first run
     ensure_models()
     export_config(config, engine)
