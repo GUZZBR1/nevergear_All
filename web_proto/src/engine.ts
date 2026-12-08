@@ -18,6 +18,8 @@ export const SHOULDER_NECK_HIP = ['RShoulder', 'LShoulder', 'Hip', 'Neck'];
 
 // Left/right swap fix, same constants and rules as Sports2D/realtime.py (LR_*).
 export const LR_SWAP_RATIO = 0.5;
+// Off by default: not proven to improve accuracy (see the PR description). Enable only for experiments.
+export const LR_FIX_ENABLED = false;
 export const LR_MIN_COMPARED = 4;
 export const LR_MIN_JUMP = 0.3;
 /** Body parts decided on their own: only the arms (see realtime.py LR_GROUPS). */
@@ -307,9 +309,11 @@ export class PoseEngine {
 
     const persons: PersonOut[] = [];
     tracked.keypoints.forEach((rawKpts, p) => {
-      const fixed = fixLeftRight(rawKpts, tracked.scores[p], session.lrPrev.get(p) ?? null, this.lrGroups,
-        pose.keypoint_likelihood_threshold);
-      session.lrPrev.set(p, fixed.keypoints);
+      const fixed = LR_FIX_ENABLED
+        ? fixLeftRight(rawKpts, tracked.scores[p], session.lrPrev.get(p) ?? null, this.lrGroups,
+          pose.keypoint_likelihood_threshold)
+        : { keypoints: rawKpts, scores: tracked.scores[p] };
+      if (LR_FIX_ENABLED) session.lrPrev.set(p, fixed.keypoints);
       let person: PersonArrays = thresholdPerson(fixed.keypoints, fixed.scores, pose);
 
       if (smoothing.enabled) {

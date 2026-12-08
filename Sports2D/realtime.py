@@ -46,6 +46,8 @@ DEFAULT_SMOOTHING = {'enabled': True, 'min_cutoff': 1.0, 'beta': 0.01, 'd_cutoff
 # Left/right swap fix: a person facing the camera can get left and right keypoints exchanged. The swap is applied
 # when it brings the pose closer to the previous frame of the same slot: mean distance after < LR_SWAP_RATIO x before.
 LR_SWAP_RATIO = 0.5
+# Off by default: not proven to improve accuracy (see the PR description). Enable only for experiments.
+LR_FIX_ENABLED = False
 LR_MIN_COMPARED = 4  # keypoints that must be compared on both sides of the decision
 # The swap also needs a real jump: the mean distance without swap must exceed this fraction of the person height.
 # Tuned on the demo video at 640 and full resolution (web_proto/bench/quality_bench.py): 0.3 to 0.4 help, 0.5 never triggers.
@@ -385,9 +387,11 @@ def process_frame(frame_bgr, config=None, session=None, timestamp=None):
     with np.errstate(invalid='ignore', divide='ignore'), warnings.catch_warnings():
         warnings.simplefilter('ignore', RuntimeWarning)
         for person_idx in range(len(keypoints)):
-            kpts, kpts_scores = _fix_left_right(keypoints[person_idx], scores[person_idx], session.lr_prev.get(person_idx),
-                                                engine.lr_pairs, pose['keypoint_likelihood_threshold'])
-            session.lr_prev[person_idx] = kpts
+            kpts, kpts_scores = keypoints[person_idx], scores[person_idx]
+            if LR_FIX_ENABLED:
+                kpts, kpts_scores = _fix_left_right(kpts, kpts_scores, session.lr_prev.get(person_idx),
+                                                    engine.lr_pairs, pose['keypoint_likelihood_threshold'])
+                session.lr_prev[person_idx] = kpts
             person_X, person_Y, person_scores = _thresholded_person(kpts, kpts_scores, pose)
 
             if smoothing['enabled']:

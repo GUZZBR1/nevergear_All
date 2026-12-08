@@ -71,3 +71,9 @@ def test_low_confidence_keypoints_are_not_compared():
     scores = np.full(len(NAMES), 0.1)  # nothing reaches the threshold: too few to decide
     k, _ = _fix_left_right(cur, scores, prev, GROUPS, THR)
     assert np.allclose(k, cur)
+
+
+def test_fix_is_off_by_default():
+    # The fix is not proven to improve accuracy (see the PR description): process_frame must not swap by default.
+    from Sports2D import realtime
+    assert realtime.LR_FIX_ENABLED is False
