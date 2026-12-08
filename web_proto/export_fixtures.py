@@ -238,6 +238,49 @@ def ensure_models():
         print(f'copied model: {src} -> {dest}')
 
 
+def export_lr_vectors(engine):
+    '''
+    Synthetic cases for the left/right fix: the Python decision (realtime._fix_left_right) is the expected output.
+    Checked exactly by tests/check-left-right.mjs. Independent of the video, so the rule is covered even when
+    the demo frames do not trigger a swap in a short window.
+    '''
+    from Sports2D.realtime import _fix_left_right, LR_MIN_JUMP
+    rng = np.random.default_rng(0)
+    K = max(engine.keypoints_ids) + 1
+    thr = 0.3
+    def enc(a):
+        return [[None if np.isnan(x) else round(float(x), 6) for x in row] for row in np.asarray(a, dtype=float)]
+    cases = []
+    while len(cases) < 400:
+        H = rng.uniform(200, 500)
+        base = np.column_stack([rng.uniform(100, 540, K), rng.uniform(40, 40 + H, K)])
+        prev = base.copy()
+        prev[rng.random(K) < 0.03] = np.nan
+        cur = base + rng.normal(0, rng.choice([2, 10, 40]) * H / 400, base.shape)
+        if rng.random() < 0.6:  # a real swap of the left/right pairs
+            for a, b in [pair for group in engine.lr_pairs for pair in group]:
+                cur[[a, b]] = cur[[b, a]]
+        if len(cases) % 2 == 1:  # borderline: the arms slide from their place to the swapped place
+            t = rng.uniform(0.0, 1.0)
+            cur = base.copy()
+            for a, b in [pair for group in engine.lr_pairs for pair in group]:
+                cur[a] = (1 - t) * base[a] + t * base[b]
+                cur[b] = (1 - t) * base[b] + t * base[a]
+        cur[rng.random(K) < 0.02] = np.nan
+        scores = rng.uniform(0.0, 1.0, K)
+        scores[rng.random(K) < 0.1] = np.nan
+        exp_k, exp_s = _fix_left_right(cur.copy(), scores.copy(), prev, engine.lr_pairs, thr)
+        swapped = not np.array_equal(np.nan_to_num(exp_k, nan=-1), np.nan_to_num(cur, nan=-1))
+        cases.append({'prev': enc(prev), 'kpts': enc(cur), 'scores': [None if np.isnan(v) else round(float(v), 6) for v in scores],
+                      'expected_kpts': enc(exp_k),
+                      'expected_scores': [None if np.isnan(v) else round(float(v), 6) for v in exp_s], 'swapped': bool(swapped)})
+    payload = {'threshold': thr, 'min_jump': LR_MIN_JUMP, 'n_keypoints': K,
+               'skeleton_names': engine.keypoints_names, 'skeleton_ids': engine.keypoints_ids,
+               'groups': [[[int(a), int(b)] for a, b in g] for g in engine.lr_pairs], 'cases': cases}
+    (FIXTURES / 'lr_vectors.json').write_text(json.dumps(payload))
+    print('lr vectors:', len(cases), 'cases,', sum(c['swapped'] for c in cases), 'swapped')
+
+
 def main():
     BROWSER_DATA.mkdir(parents=True, exist_ok=True)
     FIXTURES.mkdir(parents=True, exist_ok=True)
@@ -253,6 +296,7 @@ def main():
     export_angles_on_rounded()
     export_oneeuro()
     export_fake_camera()
+    export_lr_vectors(engine)
     print('exported:', BROWSER_DATA / 'config.json', FIXTURES / 'frames.bin', FIXTURES / 'sequence.json',
           FIXTURES / 'angles_on_rounded.json', FIXTURES / 'oneeuro.json')
 

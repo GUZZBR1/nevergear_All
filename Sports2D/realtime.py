@@ -43,6 +43,13 @@ from Sports2D.process import compute_angles_for_person
 CONTRACT_VERSION = 1
 SHOULDER_NECK_HIP = ['RShoulder', 'LShoulder', 'Hip', 'Neck'] # added when missing, same as process_fun
 DEFAULT_SMOOTHING = {'enabled': True, 'min_cutoff': 1.0, 'beta': 0.01, 'd_cutoff': 1.0}
+# Left/right swap fix: a person facing the camera can get left and right keypoints exchanged. The swap is applied
+# when it brings the pose closer to the previous frame of the same slot: mean distance after < LR_SWAP_RATIO x before.
+LR_SWAP_RATIO = 0.5
+LR_MIN_COMPARED = 4  # keypoints that must be compared on both sides of the decision
+# The swap also needs a real jump: the mean distance without swap must exceed this fraction of the person height.
+# Tuned on the demo video at 640 and full resolution (web_proto/bench/quality_bench.py): 0.3 to 0.4 help, 0.5 never triggers.
+LR_MIN_JUMP = 0.3
 
 
 ## CONFIG
@@ -113,6 +120,8 @@ class PoseEngine:
         self.keypoints_ids = [node.id for node in nodes]
         self.keypoints_names = [node.name for node in nodes]
         self.keypoint_names = self.keypoints_names + [k for k in SHOULDER_NECK_HIP if k not in self.keypoints_names]
+
+        self.lr_pairs = _lr_pairs(self)
 
         self.edges = []
         for node in nodes:
@@ -216,6 +225,7 @@ class FrameSession:
         self.pred_displacement = None
         self.frames_since_last_seen = None
         self.smoothers = {}
+        self.lr_prev = {}  # slot -> keypoints of the previous frame, after the left/right fix
 
 _default_session = FrameSession()
 
@@ -239,6 +249,7 @@ def _expire_smoothers(session, max_unseen_frames):
     for slot, unseen in enumerate(session.frames_since_last_seen):
         if unseen >= max_unseen_frames:
             session.smoothers.pop(slot, None)
+            session.lr_prev.pop(slot, None)
 
 
 def _track(engine, keypoints, scores, session, config, timestamp):
@@ -275,6 +286,53 @@ def _track(engine, keypoints, scores, session, config, timestamp):
         session.prev_keypoints, keypoints, scores, session.frames_since_last_seen = ret
     _expire_smoothers(session, max_unseen_frames)
     return keypoints, scores
+
+# Only the arms: the swap also on legs and feet made ankles flip and errors persist for dozens of frames (bench).
+# Each group is decided on its own, with the distance computed on the group's keypoints.
+LR_GROUPS = (('Shoulder', 'Elbow', 'Wrist'),)
+
+
+def _lr_pairs(engine):
+    '''
+    Left/right pairs of keypoints, as (left id, right id), grouped by LR_GROUPS. Ids are array indices.
+    '''
+    names, ids = engine.keypoints_names, engine.keypoints_ids
+    groups = []
+    for parts in LR_GROUPS:
+        group = []
+        for name in names:
+            right = 'R' + name[1:]
+            if name.startswith('L') and right in names and any(name.endswith(p) for p in parts):
+                group.append((ids[names.index(name)], ids[names.index(right)]))
+        groups.append(group)
+    return [g for g in groups if g]
+
+
+def _fix_left_right(kpts, scores, prev_kpts, groups, threshold):
+    '''
+    Per group, swap left and right keypoints when the swap brings them closer to the previous frame.
+    The distance uses the group's keypoints above the likelihood threshold. Returns (kpts, scores).
+    '''
+    if prev_kpts is None:
+        return kpts, scores
+    for pairs in groups:
+        members = [i for pair in pairs for i in pair]
+        perm = np.arange(len(kpts))
+        for a, b in pairs:
+            perm[a], perm[b] = b, a
+        def mean_distance(k, s):
+            d = np.linalg.norm(k[members] - prev_kpts[members], axis=1)
+            valid = (s[members] >= threshold) & ~np.isnan(d)
+            return (d[valid].mean(), int(valid.sum())) if valid.any() else (np.nan, 0)
+        d_keep, n_keep = mean_distance(kpts, scores)
+        d_swap, n_swap = mean_distance(kpts[perm], scores[perm])
+        ys = prev_kpts[:, 1][~np.isnan(prev_kpts[:, 1])]
+        height = ys.max() - ys.min() if ys.size else 0.0
+        if (min(n_keep, n_swap) >= LR_MIN_COMPARED and d_keep > LR_MIN_JUMP * height
+                and d_swap < LR_SWAP_RATIO * d_keep):
+            kpts, scores = kpts[perm], scores[perm]
+    return kpts, scores
+
 
 def _thresholded_person(person_kpts, person_scores, pose):
     '''
@@ -327,7 +385,10 @@ def process_frame(frame_bgr, config=None, session=None, timestamp=None):
     with np.errstate(invalid='ignore', divide='ignore'), warnings.catch_warnings():
         warnings.simplefilter('ignore', RuntimeWarning)
         for person_idx in range(len(keypoints)):
-            person_X, person_Y, person_scores = _thresholded_person(keypoints[person_idx], scores[person_idx], pose)
+            kpts, kpts_scores = _fix_left_right(keypoints[person_idx], scores[person_idx], session.lr_prev.get(person_idx),
+                                                engine.lr_pairs, pose['keypoint_likelihood_threshold'])
+            session.lr_prev[person_idx] = kpts
+            person_X, person_Y, person_scores = _thresholded_person(kpts, kpts_scores, pose)
 
             if smoothing['enabled']:
                 if person_idx not in session.smoothers:

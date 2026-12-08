@@ -16,6 +16,64 @@ import {
 export const CONTRACT_VERSION = 1;
 export const SHOULDER_NECK_HIP = ['RShoulder', 'LShoulder', 'Hip', 'Neck'];
 
+// Left/right swap fix, same constants and rules as Sports2D/realtime.py (LR_*).
+export const LR_SWAP_RATIO = 0.5;
+export const LR_MIN_COMPARED = 4;
+export const LR_MIN_JUMP = 0.3;
+/** Body parts decided on their own: only the arms (see realtime.py LR_GROUPS). */
+export const LR_GROUPS: string[][] = [['Shoulder', 'Elbow', 'Wrist']];
+
+/** Left/right pairs of tracker indices per group (realtime.py _lr_pairs); empty groups are dropped. */
+export function leftRightPairs(names: string[], ids: number[], groups: string[][]): Array<Array<[number, number]>> {
+  const out: Array<Array<[number, number]>> = [];
+  for (const parts of groups) {
+    const group: Array<[number, number]> = [];
+    for (const name of names) {
+      const right = 'R' + name.slice(1);
+      if (name.startsWith('L') && names.includes(right) && parts.some((p) => name.endsWith(p))) {
+        group.push([ids[names.indexOf(name)], ids[names.indexOf(right)]]);
+      }
+    }
+    if (group.length > 0) out.push(group);
+  }
+  return out;
+}
+
+/**
+ * Per group, swap left and right keypoints when the swap brings them closer to the previous frame of the slot
+ * (realtime.py _fix_left_right). The distance uses the group's keypoints above the likelihood threshold.
+ */
+export function fixLeftRight(
+  kpts: Point[], scores: number[], prev: Point[] | null, groups: Array<Array<[number, number]>>, threshold: number,
+): { keypoints: Point[]; scores: number[] } {
+  if (prev === null) return { keypoints: kpts, scores };
+  let k = kpts, s = scores;
+  let yMin = Infinity, yMax = -Infinity;
+  for (const [, y] of prev) if (!Number.isNaN(y)) { yMin = Math.min(yMin, y); yMax = Math.max(yMax, y); }
+  const height = yMin === Infinity ? 0 : yMax - yMin;
+  for (const pairs of groups) {
+    const members = pairs.flat();
+    const perm = k.map((_, i) => i);
+    for (const [a, b] of pairs) { perm[a] = b; perm[b] = a; }
+    const meanDistance = (cand: Point[], cs: number[]): { mean: number; n: number } => {
+      let sum = 0, n = 0;
+      for (const i of members) {
+        const d = Math.hypot(cand[i][0] - prev[i][0], cand[i][1] - prev[i][1]);
+        if (cs[i] >= threshold && !Number.isNaN(d)) { sum += d; n += 1; }
+      }
+      return { mean: n > 0 ? sum / n : NaN, n };
+    };
+    const keep = meanDistance(k, s);
+    const swap = meanDistance(perm.map((i) => k[i]), perm.map((i) => s[i]));
+    if (Math.min(keep.n, swap.n) >= LR_MIN_COMPARED && keep.mean > LR_MIN_JUMP * height
+        && swap.mean < LR_SWAP_RATIO * keep.mean) {
+      k = perm.map((i) => k[i]);
+      s = perm.map((i) => s[i]);
+    }
+  }
+  return { keypoints: k, scores: s };
+}
+
 /** Content of browser/data/config.json, written by web_proto/export_fixtures.py */
 export interface BrowserConfig {
   skeleton: {
@@ -87,6 +145,8 @@ export class FrameSession {
   prev: Point[][] | null = null;
   framesSinceLastSeen: number[] | null = null;
   smoothers = new Map<number, OneEuroArray>();
+  /** slot -> keypoints of the previous frame after the left/right fix (realtime.py FrameSession.lr_prev). */
+  lrPrev = new Map<number, Point[]>();
 }
 
 export interface Runtimes {
@@ -129,6 +189,7 @@ export class PoseEngine {
   readonly keypointNames: string[];
   readonly edges: number[][];
   readonly lrIdx: [number, number, number, number] | null;
+  readonly lrGroups: Array<Array<[number, number]>>;
   private opts: EngineOptions;
 
   constructor(readonly cfg: BrowserConfig, runtimes: Runtimes, options: Partial<EngineOptions> = {}) {
@@ -152,6 +213,7 @@ export class PoseEngine {
     this.edges = cfg.skeleton.edges;
     const lr = cfg.skeleton.L_R_direction_idx;
     this.lrIdx = cfg.skeleton.has_toe_heel && lr ? [lr[0], lr[1], lr[2], lr[3]] : null;
+    this.lrGroups = leftRightPairs(cfg.skeleton.named_names, cfg.skeleton.named_ids, LR_GROUPS);
   }
 
   /** Partial update, effective from the next frame. */
@@ -224,7 +286,10 @@ export class PoseEngine {
     session.prev = ret.tracked;
     session.framesSinceLastSeen = ret.framesSinceLastSeen;
     ret.framesSinceLastSeen.forEach((unseen, slot) => {
-      if (unseen >= maxUnseenFrames) session.smoothers.delete(slot);
+      if (unseen >= maxUnseenFrames) {
+        session.smoothers.delete(slot);
+        session.lrPrev.delete(slot);
+      }
     });
     if (keypoints.length === 0) return { keypoints: [], scores: [] };
     return { keypoints: ret.sorted, scores: ret.scores };
@@ -241,8 +306,11 @@ export class PoseEngine {
     const tracked = this.track(detected.keypoints, detected.scores, session);
 
     const persons: PersonOut[] = [];
-    tracked.keypoints.forEach((kpts, p) => {
-      let person: PersonArrays = thresholdPerson(kpts, tracked.scores[p], pose);
+    tracked.keypoints.forEach((rawKpts, p) => {
+      const fixed = fixLeftRight(rawKpts, tracked.scores[p], session.lrPrev.get(p) ?? null, this.lrGroups,
+        pose.keypoint_likelihood_threshold);
+      session.lrPrev.set(p, fixed.keypoints);
+      let person: PersonArrays = thresholdPerson(fixed.keypoints, fixed.scores, pose);
 
       if (smoothing.enabled) {
         let filter = session.smoothers.get(p);
