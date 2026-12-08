@@ -1,118 +1,223 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sports2D: tempo real no navegador</title>
+<title>Nevergear — Laboratório Biomecânico 3D</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-  #stage { position: relative; width: 640px; max-width: 100%; aspect-ratio: 4 / 3; background: #000; }
-  #stage video, #stage canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-  #stage video { object-fit: fill; transform: scaleX(-1); }
-  aside { min-width: 340px; flex: 1; }
-  button, select, input { font-size: 14px; padding: 6px 10px; margin-right: 6px; }
-  input[type=checkbox] { padding: 0; margin: 0 6px 0 0; vertical-align: middle; }
-  #perf { border-bottom: 1px solid #333; padding-bottom: 8px; margin-bottom: 8px; font-size: 14px; }
-  #perf select { margin-right: 10px; }
-  button { cursor: pointer; }
-  button:disabled { opacity: 0.4; cursor: default; }
-  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
-  th, td { padding: 4px 8px; border-bottom: 1px solid #333; text-align: right; font-variant-numeric: tabular-nums; }
+  :root {
+    --bg: #0f1117;
+    --panel: #171a23;
+    --border: #262b38;
+    --text: #e6e9f2;
+    --muted: #8b93a7;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex-wrap: wrap;
+  }
+  .brand { font-weight: 600; font-size: 15px; letter-spacing: 0.02em; }
+  .brand span { color: var(--accent); font-weight: 500; }
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  button {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #222736;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button#start { background: var(--accent); color: #081018; border-color: transparent; font-weight: 600; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  select, input[type="number"] {
+    background: #11141c;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+  label { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 16px;
+    padding: 16px 20px;
+    align-items: start;
+  }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  #stage { position: relative; background: #090b10; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #stage video, #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  #stage video { transform: scaleX(-1); }
+  #avatar-stage { width: 100%; height: 480px; background: #12151e; }
+  .inspector {
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--text);
+    border-top: 1px solid var(--border);
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .muted { color: var(--muted); font-size: 12px; }
+  details.drawer {
+    margin: 0 20px 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  details.drawer summary { cursor: pointer; font-size: 13px; color: var(--muted); user-select: none; }
+  .drawer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+  .subpanel { background: #11141c; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: right; }
   th:first-child, td:first-child { text-align: left; }
-  .muted { color: #888; font-size: 13px; }
-  #status { margin: 8px 0; font-size: 14px; }
-  #rules { margin-top: 16px; border-top: 1px solid #333; padding-top: 8px; font-size: 14px; }
-  #events { min-height: 1.4em; font-weight: 600; transition: opacity 0.4s; }
-  .big { font-size: 28px; font-weight: 700; }
-  #avatar-panel { width: 420px; max-width: 100%; }
-  #avatar-stage { width: 100%; height: 420px; background: #16181d; border: 1px solid #333; }
-  #avatar-controls { margin-top: 8px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .big { font-weight: 600; color: var(--accent); }
 </style>
 </head>
 <body>
-
-<div>
-  <div id="stage">
-    <video id="video" playsinline muted></video>
-    <canvas id="overlay" width="640" height="480"></canvas>
-  </div>
-  <p>
-    <button id="start">Iniciar câmera</button>
+<header>
+  <div class="brand">Nevergear <span>· Laboratório Biomecânico 3D</span></div>
+  <div class="toolbar">
+    <button id="start">Iniciar Câmera</button>
     <button id="stop" disabled>Parar</button>
-    <button id="reset">Zerar ADM e repetições</button>
-  </p>
-  <div id="status" class="muted">Parado. Os modelos (~20 MB) são baixados na primeira vez.</div>
-</div>
-
-<div id="avatar-panel">
-  <div id="avatar-stage"></div>
-  <div id="avatar-controls">
-    <label><input type="checkbox" id="showSkin" checked> Pele</label>
+    <button id="reset">Reiniciar</button>
     <label><input type="checkbox" id="showMuscles" checked> Músculos</label>
     <label><input type="checkbox" id="showBones" checked> Ossos</label>
-    <select id="regionFilter">
-      <option value="all">Todas regiões</option>
+    <label><input type="checkbox" id="showSkin" checked> Pele</label>
+    <select id="regionFilter" aria-label="Região anatômica">
+      <option value="all">Corpo inteiro</option>
       <option value="upper">Membros superiores</option>
       <option value="core">Tronco / Core</option>
       <option value="lower">Membros inferiores</option>
     </select>
-    <button id="recordDynamics" type="button">Gravar &amp; Analisar (MuJoCo)</button>
-    <button id="loadAvatar" type="button">Carregar modelo 3D</button>
-    <button id="playSampleHeatmap" type="button">Mapa de calor (exemplo MuJoCo)</button>
-    <label>JSON: <input type="file" id="heatmapFile" accept=".json"></label>
   </div>
-  <div id="avatar-status" class="muted">Modelo 3D MyoSuite não carregado. Clique em "Carregar modelo 3D" para abrir o viewer anatômico.</div>
-</div>
+</header>
 
-<aside>
-  <div id="perf">
-    <strong>Desempenho</strong>
-    <p>
-      Perfil: <select id="profile">
-        <option value="padrao">Padrão (paridade com o Python)</option>
-        <option value="fisioterapia">Fisioterapia · PC fraco</option>
-      </select>
-    </p>
-    <p>
-      Captura: <select id="resolution">
-        <option value="640x480">640x480</option>
-        <option value="480x360">480x360 (econômico)</option>
-      </select>
-      Detector a cada: <select id="detFreq">
-        <option value="1">1</option><option value="2">2</option><option value="4">4</option>
-        <option value="8">8</option><option value="15">15</option><option value="30">30</option>
-      </select> quadros
-    </p>
-    <p>
-      <label><input type="checkbox" id="singlePerson"> Só 1 pessoa (paciente principal)</label><br>
-      <label><input type="checkbox" id="adaptive"> Bbox pela pose entre detecções (margem 20 %, com fallback do detector)</label>
-    </p>
-    <p>
-      Inferência: <span id="fpsValue" class="big">0.0</span> quadros/s · <span id="msValue">–</span> ms por quadro
-    </p>
-    <p class="muted">Perfil e captura só mudam com a câmera parada; os demais ajustes valem na hora.</p>
+<main>
+  <section class="card">
+    <div class="card-head">
+      <span>Captura em tempo real</span>
+      <span id="status" class="muted">Pronto</span>
+    </div>
+    <div id="stage">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="overlay" width="480" height="360"></canvas>
+    </div>
+    <div class="inspector">
+      <span class="muted">Inferência: <span id="fpsValue" class="big">0.0</span> FPS · <span id="msValue">–</span> ms</span>
+      <span class="muted">Rastreamento no navegador</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <span>Modelo Anatômico 3D (MyoFullBody)</span>
+      <span class="muted">Clique em qualquer músculo ou osso para inspecionar</span>
+    </div>
+    <div id="avatar-stage"></div>
+    <div class="inspector">
+      <span id="avatar-status" class="muted">Carregando modelo anatômico...</span>
+    </div>
+  </section>
+</main>
+
+<details class="drawer">
+  <summary>Configurações, calibração individual e telemetria avançada</summary>
+  <div class="drawer-grid">
+    <div class="subpanel" id="perf">
+      <strong>Calibração &amp; Desempenho</strong>
+      <p>
+        Altura (m): <input id="subjectHeight" type="number" step="0.01" min="1.0" max="2.4" value="1.75" style="width:4.8em">
+      </p>
+      <p>
+        Perfil: <select id="profile">
+          <option value="fisioterapia" selected>Tempo real · 1 pessoa</option>
+          <option value="padrao">Padrão · múltiplas pessoas</option>
+        </select>
+      </p>
+      <p>
+        Captura: <select id="resolution">
+          <option value="640x480">640×480</option>
+          <option value="480x360" selected>480×360</option>
+        </select>
+        Detecção: <select id="detFreq">
+          <option value="1">1</option><option value="2">2</option><option value="4">4</option>
+          <option value="8">8</option><option value="15" selected>15</option><option value="30">30</option>
+        </select>
+      </p>
+      <p>
+        <label><input type="checkbox" id="singlePerson" checked> 1 pessoa principal</label><br>
+        <label><input type="checkbox" id="adaptive" checked> Bbox adaptativa pela pose</label>
+      </p>
+      <p>
+        <button id="loadAvatar">Carregar 3D</button>
+        <button id="recordDynamics">Gravar para análise</button>
+        <input id="heatmapFile" type="file" accept="application/json" style="display:none">
+        <button id="loadHeatmapBtn">JSON</button>
+      </p>
+    </div>
+
+    <div class="subpanel">
+      <strong>Ângulos articulares</strong>
+      <table>
+        <thead><tr><th>Articulação</th><th>D</th><th>E</th><th>ADM</th><th>Sim.</th></tr></thead>
+        <tbody id="angles"><tr><td colspan="5" class="muted">Aguardando...</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="subpanel" id="rules">
+      <strong>Contagem &amp; Referencial</strong>
+      <p>
+        Ângulo: <select id="repAngle"></select>
+        ≤ <input id="repLow" type="number" value="90" style="width:3.8em">
+        ≥ <input id="repHigh" type="number" value="160" style="width:3.8em">
+      </p>
+      <p>Lado visível: <select id="side"><option value="auto">auto</option><option value="right">right</option><option value="left">left</option><option value="front">front</option><option value="back">back</option></select></p>
+      <p>Repetições: <span id="reps" class="big">0</span></p>
+      <div id="events" class="muted"></div>
+    </div>
   </div>
-
-  <h3>Ângulos articulares (pessoa 1)</h3>
-  <table>
-    <thead><tr><th>Articulação</th><th>D</th><th>E</th><th>ADM min–máx (D / E)</th><th>Simetria</th></tr></thead>
-    <tbody id="angles"><tr><td colspan="5" class="muted">Aguardando dados...</td></tr></tbody>
-  </table>
-  <p class="muted">Convenção do Sports2D. D = direita, E = esquerda, do ponto de vista da pessoa. Simetria = menor/maior valor entre D e E.</p>
-
-  <div id="rules">
-    <strong>Regras de fisioterapia</strong>
-    <p>
-      Ângulo: <select id="repAngle"></select>
-      Flexão (≤): <input id="repLow" type="number" value="90" style="width:4em">
-      Extensão (≥): <input id="repHigh" type="number" value="160" style="width:4em">
-    </p>
-    <p class="muted">Para ADM e repetições, fixe o lado visível (o modo auto inverte a convenção de sinal quando o movimento muda de sentido).</p>
-    <p>Lado visível: <select id="side"><option value="auto">auto</option><option value="right">right</option><option value="left">left</option><option value="front">front</option><option value="back">back</option></select></p>
-    <p>Repetições: <span id="reps" class="big">0</span></p>
-    <div id="events" class="muted"></div>
-  </div>
-</aside>
+</details>
 
 <script type="module" src="./app.js"></script>
 </body>

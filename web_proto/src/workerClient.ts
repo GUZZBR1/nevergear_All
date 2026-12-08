@@ -29,7 +29,12 @@ export class WorkerPoseProvider implements PoseProvider {
    * `onDeath` runs once if the worker crashes later, so the caller can drop this provider.
    */
   static create(cfg: BrowserConfig, onDeath?: () => void): Promise<{ provider: WorkerPoseProvider; backend: string }> {
-    const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const workerUrl = new URL('./worker.js', import.meta.url);
+    const pageFlags = new URLSearchParams(globalThis.location?.search ?? '');
+    for (const key of ['profile', 'graph', 'mixed', 'opt']) {
+      if (pageFlags.has(key)) workerUrl.searchParams.set(key, pageFlags.get(key) ?? '1');
+    }
+    const worker = new Worker(workerUrl, { type: 'module' });
     const provider = new WorkerPoseProvider(worker, onDeath);
     return new Promise((resolve, reject) => {
       provider.ready = {
@@ -53,6 +58,10 @@ export class WorkerPoseProvider implements PoseProvider {
 
   configure(options: Partial<EngineOptions>): void {
     this.post({ type: 'configure', options });
+  }
+
+  calibrate(heightMeters: number): void {
+    this.post({ type: 'calibrate', heightMeters });
   }
 
   reset(): void {
